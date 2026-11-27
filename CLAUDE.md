@@ -225,6 +225,15 @@ All of these manufacture *positive* results from no signal.
    alignment day by day, and against an independent timestamp (the Fed H.10 noon
    rate) where no second price source exists. It moved 21 / 22 of spec 004's B
    trades and strengthened the result, mostly through three volatile days.
+9. **A daily close built as `resample("1D").last()` is only as late as the last bar
+   that exists.** On a gappy day the "00:00 UTC close" can be hours early, and if it
+   precedes an input's publication (the JGB curve prints in the JST evening, from ~08:00
+   UTC) the forward return from it contains the reaction to that input: look-ahead. Spec
+   003 had 433 such labels in `combined` (52 Monday-Thursday closes before 12:00 UTC,
+   mostly the 2011-2014 Dukascopy slice) and 66 in `histdata`. There it added noise, not
+   bias (dropping them raised t), but that is luck, not design. Build daily series with
+   `signals.daily_last`, which returns each close's print time, and flag late ones with
+   `signals.stale_close`; decide the tolerance in the spec, before seeing results.
 
 ---
 
@@ -272,7 +281,7 @@ All of these manufacture *positive* results from no signal.
 |---|---|---|
 | 001 gotobi / Tokyo fix | **upheld (both rules), mechanism unconfirmed** | Results recorded 2026-11-26 (spec 001 *Results*): 1a net +1.85p t 2.97, 1b +1.74p t 3.45, both beat control at p ≤ 0.005. The 2022+ criterion is read as mean > 0 (t ≥ 2 in a fifth of the sample has ~20% power); `PESSIMISTIC` as full-sample t ≥ 2. On first-run code 1a failed `PESSIMISTIC` (t 1.62). | 004 showed B differs from unmatched C, which restates 001's own claim on a subset; matched by weekday it does not clear 2.5. Its A-vs-B separation was uninformative, so month-end is NOT ruled out as a contributor. Do not restate 001 as Gotobi-proper on 004's authority |
 | 002 intervention disclosure | **rejected** | real effect, 1.3 episodes/yr, SR 0.24-0.43 |
-| 003 rate-path revision | **rejected below SR 0.73; undecidable 0.73-0.98** | max abs(t_hc) 1.78 vs 2.81 bar, right sign at all 4 h (restated 2026-11-26 on current loaders and a past-only EWMA seed). NOT a well-powered null: MDE SR is 0.98 against a 0.73 tradeability bar |
+| 003 rate-path revision | **rejected below SR 0.73; undecidable 0.73-0.98** | max abs(t_hc) 1.78 vs 2.81 bar, right sign at all 4 h (restated 2026-11-26 on current loaders and a past-only EWMA seed). NOT a well-powered null: MDE SR is 0.98 against a 0.73 tradeability bar. Sizing column is fixed-notional since 2026-11-27 (SR 0.41 / 0.49 / 0.23 / 0.24); `histdata` alone is also null (MDE SR 1.3-1.5); largest |t| across the follow-ups 2.20 |
 | 004 turn-of-month separation | **B beats zero and unmatched control; Gotobi-specific effect not established; separation unanswerable** | DST-corrected. B net of base costs vs zero: prefix +2.301p t +3.47, postfix +1.683p t +3.34. B vs unmatched C (mid): t +3.28 / +2.80; **vs weekday-matched C: t +1.91 / +2.28, below 2.5**. A-vs-B t -1.39 / +0.21, MDE ~2x the effect: month-end not ruled out. Kill criterion 4 passes; 5 pending the measured spread (gap fill running) |
 | 005 rate-path trade test | **rejected** | independent H3 retest, all three variants; NW t -0.24/+0.23/-0.06 vs 3.0 bar (restated 2026-11-26 on current loaders). Financing alone took ~5 pips/trade |
 

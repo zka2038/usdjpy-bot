@@ -14,7 +14,7 @@ the next action, and the mistakes made getting here so they are not repeated.
 |---|---|---|
 | 001 gotobi / Tokyo fix | **upheld (both rules); mechanism not established** (results and criteria reading recorded 2026-11-26 in spec 001 *Results*) | 004's A-vs-B separation is uninformative and its weekday-matched B-vs-C is below 2.5, so do **not** restate 001 as Gotobi-proper (the earlier advice to restate it is withdrawn). |
 | 002 intervention disclosure | **rejected** | Real effect (−0.172 to −0.269 yen, robustness-tested) but 1.3 episodes/yr, Sharpe 0.24–0.43. Risk overlay only. |
-| 003 rate-path revision | **rejected below SR 0.73; undecidable 0.73-0.98** | Max abs(t_hc) 1.78 vs the 2.81 bar (restated 2026-11-26), right sign at all four horizons. The "well-powered null" label was wrong: MDE Sharpe is 0.98 against a 0.73 tradeability bar. |
+| 003 rate-path revision | **rejected below SR 0.73; undecidable 0.73-0.98** | Max abs(t_hc) 1.78 vs the 2.81 bar (restated 2026-11-26), right sign at all four horizons. The "well-powered null" label was wrong: MDE Sharpe is 0.98 against a 0.73 tradeability bar. Sizing column fixed-notional since 2026-11-27 (SR 0.41 / 0.49 / 0.23 / 0.24); the `histdata`-only run, stale-close and block-phase checks are spec 003 *Follow-ups 2026-11-27*: largest |t| 2.20, verdict unchanged. |
 | 004 turn-of-month separation | **B beats zero and unmatched control; Gotobi specificity not established; separation unanswerable** | DST-corrected. Net vs zero t +3.47 / +3.34. B vs C t +3.28 / +2.80 unmatched, **+1.91 / +2.28 weekday-matched** (B is 44% Fridays). Declared A-vs-B t -1.39 / +0.21, uninformative. Criterion 4 passes; 5 pending the measured spread. |
 | 005 rate-path trade test | **rejected** | Independent H3 retest built in the CLI without `CLAUDE.md`. Three variants, NW t −0.24 / +0.23 / −0.06 against a 3.0 bar (restated 2026-11-26), sub-periods flipping sign. Correctly declares itself descriptive and defers to 003. |
 
@@ -115,8 +115,9 @@ JGB auction cycles, cross-asset basis.
   uninformative; a strongly significant result means suspect the *data*.
 - **Do not read the standardised ρ as a tradeable correlation.** The shared vol
   divisor inflates it 2.2–2.8×. Test with the standardised spec, size with the
-  raw one. Note `rate_path_signal` currently bakes in the vol scaling, so the
-  "raw" column is not fixed-notional and `sharpe_from_raw` is mislabelled.
+  raw one. Size with `signals.fixed_notional_signal`, not `rate_path_signal`, which
+  bakes in the vol scaling: spec 003's "raw" column used it and was not fixed-notional
+  until 2026-11-27 (§4).
 - **Do not report a null without its MDE.** H1 was rejected because its daily MDE
   was 174–314 pips against a 17–27 pip effect — impossible, not negative.
 - **Do not use `macro_daily()` without `signals.build_spread`.** It joins US and
@@ -169,6 +170,8 @@ in each line is right.
 | spec 004 day counts | A 234, B 1159, month-end 17% | **216 / 1075, 16.7%** pre-holdout (the old counts ran into 2026) |
 | spec 001 verdict | "upheld", never recorded in the spec; the report read 2022+ as t ≥ 2 | **upheld for both rules on current code**, 2022+ read as mean > 0 (t ≥ 2 there has 17-23% power at the full-sample effect). On first-run code 1a failed `PESSIMISTIC` (t 1.62), so the first "upheld" was unsupported for 1a. Decided 2026-11-26, after the results were seen |
 | spec 003 table (first run, 2026-11-25) | std t_hc +1.80 / +1.17 / +0.81 / +0.95; raw rho 0.0253 / 0.0437 / 0.0318 / 0.0431; rho 0.0303 at h=1; MDE rho 0.0613 | **+1.78 / +1.15 / +0.75 / +0.88; 0.0259 / 0.0441 / 0.0314 / 0.0413; 0.0302; 0.0620.** First table ran before the exec-hour and HistData DST fixes and with `ewma_vol` seeded on the whole series; verdict unchanged. Restated 2026-11-26, confirmed from a fresh clone |
+| spec 003 sizing column ("raw rho", `sharpe_from_raw`) | ρ 0.0259 / 0.0441 / 0.0314 / 0.0413, SR 0.41 / 0.40 / 0.22 / 0.21, read as fixed-notional | **ρ 0.0255 / 0.0535 / 0.0327 / 0.0477, SR 0.41 / 0.49 / 0.23 / 0.24.** The old column regressed raw returns on the *vol-scaled* signal; the new one uses the unscaled spread change (`signals.fixed_notional_signal`). Test columns and verdict unchanged. Restated 2026-11-27 on the user's decision, confirmed from a fresh clone |
+| spec 003 daily close | "00:00 UTC", read as a close | **the last bar of the UTC day**, hours early on 433 `combined` days (CLAUDE.md trap 9); dropping them raised t, so no inflation. Found 2026-11-27 |
 | JPY-cross breadth study | "multiplies effective n" across four JPY pairs; "a Friday effect need not" appear in the crosses (§2) | **The crosses share USDJPY's move by the identity EURJPY = EURUSD × USDJPY**: well under 4× the effective sample, and they inherit the Friday effect. Replaced by spec 019's yen/dollar split, 2026-11-27, before any cross data existed |
 | spec 005 headline (first run, 2026-11-24) | 3,976 days; −0.73 / +7.16 / −0.54 pips, NW t −0.19 / +0.47 / −0.04; slope +0.96 t +2.19; V2 long t 1.91 | **3,971 days; −0.95 / +3.66 / −0.83, t −0.24 / +0.23 / −0.06; slope +0.86 t +1.89; V2 long t 1.70.** Ran before the exec-hour, HistData DST and BoJ-stamp fixes; verdict unchanged. Restated 2026-11-26, confirmed from a fresh clone |
 
@@ -199,8 +202,8 @@ this and `scripts/rate_path_study.py` refuses to touch real data until it passes
 - **`bars_1min/dukascopy_bid_2007_2023.parquet`** is a third party's GitHub
   export: 40–65% complete across 2011–18, **2020 absent**, ends 2023-03. Spec 003
   ran on `combined` and therefore included it, so its pre-2015 observations are
-  non-randomly selected. A re-run on `histdata` alone is the clean check and
-  costs about half the sample.
+  non-randomly selected. The re-run on `histdata` alone (2026-11-27, spec 003
+  *Follow-ups*) is also null, with MDE SR 1.3-1.5: less powered, not a cleaner rejection.
 - **The 2023 HistData gap lands on spec 004's entry leg and nothing else.** Up to
   ~60% of minutes are missing between 08:00 and 24:00 UTC from Feb to Jul 2023.
   Spec 004's prefix entry is 23:00 UTC — inside that window. Its 00:55 exit and

@@ -282,7 +282,9 @@ and 6, §3 items 3-6 above, `HANDOFF.md` §4 (superseded values).
    S&P 500 for 012 and the other FRED series (full `fetch_official.py` run, which would
    also let the transcribed MOF intervention file be diffed against MOF's own CSV,
    `HANDOFF.md` §5). Already on disk: DFF, DGS2, VIX, COT, BoJ, FOMC, interventions.
-9. **Spec 003 follow-ups its own *Results* list:** the "raw" column is not fixed-notional
+9. **Done 2026-11-27 (A4; user accepted the restatement):** fixed-notional column in the
+   table, `histdata`-only run, stale-close and block-phase checks recorded in spec 003
+   *Follow-ups 2026-11-27*; verdict unchanged. Originally: **Spec 003 follow-ups its own *Results* list:** the "raw" column is not fixed-notional
    (`rate_path_signal` bakes in vol scaling; `sharpe_from_raw` mislabelled), and the clean
    re-run on `histdata` alone (2015-2024). Either changes figures: ask before restating.
 10. **Specs whose inputs are ready, if the budget allows (item 6):** 013 (COT), 016

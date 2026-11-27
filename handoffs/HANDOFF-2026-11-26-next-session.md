@@ -88,6 +88,9 @@ not be read.
   - the JPY-cross study is **spec 019**, a yen-leg / dollar-leg split, not a replication.
     It spends one USDJPY spec at its Stage 2, and Stage 2 waits for the user;
   - **no network fetch of any kind until the Dukascopy fetch logs `stage 3 complete`.**
+  - spec 003's follow-ups (A4) restated as proposed: fixed-notional sizing column in the
+    table; `histdata`-only, stale-close and block-phase checks as reports only; stale
+    daily closes are CLAUDE.md timestamp trap 9. Not to be reopened as a tolerance choice.
 
 ## 4. Order of work
 
@@ -115,6 +118,6 @@ renaming branches, anything after `HOLDOUT_START`, any kill-criterion edit).
   rather than copying numbers. Update `handoffs/README.md` (roadmap, priority list) in the
   same commit as any handoff change.
 - **Report at checkpoints.** Say what was checked; stop where a handoff says to.
-- **Tests:** `~/.venvs/usdjpy-bot/bin/python -m pytest -q tests` (152 pass after spec 019's code, 2026-11-27).
+- **Tests:** `~/.venvs/usdjpy-bot/bin/python -m pytest -q tests` (157 pass after spec 003's follow-ups, 2026-11-27).
 - **exFAT:** delete AppleDouble files before committing
   (`find . -name '._*' -not -path './.git/*' -delete`), never under `data/tokyo_hours/`.

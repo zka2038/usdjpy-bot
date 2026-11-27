@@ -2,6 +2,7 @@
 
     python scripts/rate_path_study.py            # runs the harness check only
     python scripts/rate_path_study.py --data     # adds the real-data regression
+    python scripts/rate_path_study.py --follow-ups   # spec 003 *Follow-ups 2026-11-27* (reported only)
 
 Layer-1 test is a PREDICTIVE REGRESSION, not a trade simulation. Trade rules are
 in the spec and must not be built until this passes.
@@ -18,7 +19,10 @@ Two things this script enforces, both of which cost real power if ignored:
 2. TEST AND ESTIMATE ARE DIFFERENT REGRESSIONS.
      standardised spec -> correct size (3.7% at rho=0) and high power. USE TO TEST.
      raw spec          -> unbiased rho (recovers 0.030/0.050/0.080 as
-                          0.0296/0.0504/0.0816). USE TO SIZE.
+                          0.0296/0.0504/0.0816). USE TO SIZE. On real data the sizing
+                          regressor is `fixed_notional_signal` (no vol scaling); before
+                          2026-11-27 the "raw" column used the vol-scaled signal and was
+                          not a fixed-notional Sharpe.
    Dividing both sides by the same vol series introduces a shared divisor that
    inflates the measured correlation 2.2-2.8x. Reading the standardised rho as the
    tradeable correlation turns a Sharpe-0.47 effect into an apparent 1.30 -- the
@@ -41,8 +45,9 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from usdjpy.config import DATA_DIR, HOLDOUT_START, RESULTS_DIR, SYMBOL  # noqa: E402
-from usdjpy.signals import (build_spread, ewma_vol, forward_return, implied_sharpe,  # noqa: E402
-                            predictive_regression, rate_path_signal, synthetic_check)
+from usdjpy.signals import (build_spread, daily_last, ewma_vol, fixed_notional_signal,  # noqa: E402
+                            forward_return, implied_sharpe, predictive_regression,
+                            rate_path_signal, stale_close, synthetic_check)
 
 pd.set_option("display.width", 150, "display.float_format", "{:.4f}".format)
 
@@ -105,47 +110,56 @@ def load_yields():
     return us2y, jgb2y
 
 
-def run_real():
+def daily_prices(source: str = "combined") -> tuple[pd.Series, pd.Series, pd.Series]:
+    """Pre-holdout daily mid closes, the stale-close flag (CLAUDE.md timestamp trap 9) and
+    the hour (UTC) each close bar printed.
+
+    One decision timestamp per day: 00:00 UTC, matching build_spread's convention. The
+    label-D value is the last bar of UTC day D, i.e. ~00:00 UTC D+1 on a complete day, but
+    hours earlier on a gappy one, which is what `stale` flags. The main table keeps those
+    days as declared; --follow-ups reports what dropping them does.
+    """
     from usdjpy.datasets import load_minute
-    bars = load_minute("combined")
-    mid = ((bars["bid"] + bars["ask"]) / 2)
-    # one decision timestamp per day: 00:00 UTC, matching build_spread's convention.
-    # The label-D value is the last bar of UTC day D, i.e. ~00:00 UTC D+1.
-    px = mid.resample("1D").last().dropna()
+    bars = load_minute(source)
+    d = daily_last((bars["bid"] + bars["ask"]) / 2)
     # Business days only: resample("1D") also emits a Sunday stub from the ~3h of
     # Sunday-evening UTC trading, which would make n=5 and h count 6-day weeks.
-    px = px[px.index.day_of_week < 5]
-    # Yields are naive calendar dates; a tz-aware price index reindexes to all-NaN.
-    px.index = px.index.tz_localize(None)
+    d = d[d.index.day_of_week < 5]
+    d.index = d.index.tz_localize(None)   # yields are naive dates; tz-aware reindexes to NaN
+    stale = stale_close(d["close_hours"])
     # Truncate BEFORE building forward returns: filtering on t alone lets the last
     # h days of 2024 reach into holdout prices at t+h.
-    px = px[px.index < pd.Timestamp(HOLDOUT_START)]
+    keep = d.index < pd.Timestamp(HOLDOUT_START)
+    return d["px"][keep], stale[keep], d["close_hours"][keep]
 
+
+def signals_for(px: pd.Series):
+    """The test signal, the fixed-notional sizing signal, and EWMA vol, on px's index."""
     us2y, jgb2y = load_yields()
     sp = build_spread(us2y, jgb2y)
     sp = sp.reindex(px.index).ffill(limit=3)
     fresh = (sp["us_stale"] <= 3) & (sp["jp_stale"] <= 3)
-
-    rets = np.log(px).diff()
+    rets = np.log(px.dropna()).diff()
     vol = ewma_vol(rets.dropna(), LAM).reindex(px.index).ffill()
     sig = rate_path_signal(sp["spread"], vol, n=N_LOOKBACK).where(fresh)
+    sig_fn = fixed_notional_signal(sp["spread"], n=N_LOOKBACK).where(fresh)
+    return sig, sig_fn, vol
 
-    pre = px.index < pd.Timestamp(HOLDOUT_START)
-    print("=" * 78)
-    print(f"REAL DATA — pre-holdout only ({px.index[0].date()} to {HOLDOUT_START})")
-    print(f"  {int(pre.sum()):,} daily observations, signal non-null on "
-          f"{int(sig[pre].notna().sum()):,}")
-    print("=" * 78)
-    print(f"{'h':>3} {'n':>6} {'std rho':>9} {'std t_hc':>9} {'SEr':>6} | "
-          f"{'raw rho':>9} {'raw t_hc':>9} {'SEr':>6} | {'SR(raw)':>8} {'MDE rho':>8} {'verdict':>22}")
+
+def regress(px: pd.Series) -> pd.DataFrame:
+    """Spec 003's table. TEST: standardised forward return on the vol-scaled signal.
+    SIZE: raw forward return on the fixed-notional signal; its rho gives the Sharpe.
+    `vsraw_*` is the superseded "raw" column (raw return on the vol-scaled signal), kept in
+    the CSV only so the pre-2026-11-27 figures stay reproducible."""
+    sig, sig_fn, vol = signals_for(px)
     rows = []
     for h in HORIZONS:
-        y_std = forward_return(px, h, vol)[pre]
-        y_raw = forward_return(px, h)[pre]
-        x = sig[pre]
-        std = predictive_regression(x, y_std, h)
-        raw = predictive_regression(x, y_raw, h)
-        sr = implied_sharpe(raw["rho"], h) if np.isfinite(raw["rho"]) else np.nan
+        y_std = forward_return(px, h, vol)
+        y_raw = forward_return(px, h)
+        std = predictive_regression(sig, y_std, h)
+        fn = predictive_regression(sig_fn, y_raw, h)
+        vsraw = predictive_regression(sig, y_raw, h)
+        sr = implied_sharpe(fn["rho"], h) if np.isfinite(fn["rho"]) else np.nan
         if not np.isfinite(std["t_hc"]):
             v = "insufficient data"
         elif abs(std["t_hc"]) < BONF_T:
@@ -160,22 +174,91 @@ def run_real():
         # than it is.
         mde_rho = ((BONF_T + 0.8416) * std["se_ratio"] / np.sqrt(std["n"])
                    if std["n"] else np.nan)
-        print(f"{h:>3} {std['n']:>6} {std['rho']:>+9.4f} {std['t_hc']:>+9.2f} {std['se_ratio']:>6.2f} | "
-              f"{raw['rho']:>+9.4f} {raw['t_hc']:>+9.2f} {raw['se_ratio']:>6.2f} | {sr:>+8.2f} "
-              f"{mde_rho:>8.4f} {v:>22}")
         rows.append({"h": h, **{f"std_{k}": v2 for k, v2 in std.items()},
-                     **{f"raw_{k}": v2 for k, v2 in raw.items()},
-                     "sharpe_from_raw": sr, "mde_rho": mde_rho,
-                     "mde_sharpe": mde_rho * np.sqrt(252 / h), "verdict": v})
-    RESULTS_DIR.mkdir(exist_ok=True)
-    pd.DataFrame(rows).to_csv(RESULTS_DIR / "003_rate_path_regression.csv", index=False)
+                     **{f"fn_{k}": v2 for k, v2 in fn.items()},
+                     "sharpe_fn": sr,
+                     **{f"vsraw_{k}": v2 for k, v2 in vsraw.items()},
+                     "sharpe_vsraw": implied_sharpe(vsraw["rho"], h),
+                     "mde_rho": mde_rho, "mde_sharpe": mde_rho * np.sqrt(252 / h), "verdict": v})
+    return pd.DataFrame(rows)
 
-    print(f"\n  Bonferroni threshold |t_hc| > {BONF_T} (4 horizons)")
-    print(f"  Tradeability bar: |Sharpe from RAW rho| >= {TRADEABILITY_SR}")
-    print("  Sign consistency across h is kill criterion 2 — check the raw rho column.")
-    print(f"\n  SE ratio note: expect 5-7 on the RAW spec if signal vol co-moves with")
+
+def t3_bar(df: pd.DataFrame) -> float:
+    """The t=3 Sharpe bar 3/sqrt(years), with years = n/252 from the h=1 regression: the
+    observations actually used, not the calendar span (the gaps make them differ)."""
+    return 3 / np.sqrt(df.loc[df["h"] == 1, "std_n"].iloc[0] / 252)
+
+
+def print_table(df: pd.DataFrame) -> None:
+    print(f"{'h':>3} {'n':>6} {'std rho':>9} {'std t_hc':>9} {'SEr':>6} | "
+          f"{'fn rho':>9} {'fn t_hc':>8} {'SR(fn)':>7} | {'MDE rho':>8} {'MDE SR':>7} {'verdict':>22}")
+    for r in df.itertuples():
+        print(f"{r.h:>3} {r.std_n:>6} {r.std_rho:>+9.4f} {r.std_t_hc:>+9.2f} {r.std_se_ratio:>6.2f} | "
+              f"{r.fn_rho:>+9.4f} {r.fn_t_hc:>+8.2f} {r.sharpe_fn:>+7.2f} | "
+              f"{r.mde_rho:>8.4f} {r.mde_sharpe:>7.2f} {r.verdict:>22}")
+
+
+def run_real():
+    px, stale, _ = daily_prices("combined")
+    sig, _, _ = signals_for(px)
+    print("=" * 78)
+    print(f"REAL DATA — pre-holdout only ({px.index[0].date()} to {HOLDOUT_START})")
+    print(f"  {len(px):,} daily observations, signal non-null on {int(sig.notna().sum()):,}; "
+          f"{int(stale.sum())} stale closes kept (see --follow-ups)")
+    print("=" * 78)
+    df = regress(px)
+    print_table(df)
+    RESULTS_DIR.mkdir(exist_ok=True)
+    df.to_csv(RESULTS_DIR / "003_rate_path_regression.csv", index=False)
+
+    print(f"\n  Bonferroni threshold |t_hc| > {BONF_T} (4 horizons), on the standardised spec")
+    print(f"  Tradeability bar: |SR(fn)| >= {TRADEABILITY_SR} as declared; 3/sqrt(years) for this "
+          f"sample (n/252 years) is {t3_bar(df):.2f} (spec 003 *Results*)")
+    print("  SR(fn): raw forward return on the n-day spread change z-scored WITHOUT vol scaling,")
+    print("  i.e. a fixed-notional position. Sign consistency across h is kill criterion 2.")
+    print(f"\n  SE ratio note: expect 5-7 on a raw spec if signal vol co-moves with")
     print(f"  FX vol, and ~1 on the STANDARDISED spec. A large ratio on the")
     print(f"  standardised spec means the standardisation failed.")
+
+
+def run_follow_ups():
+    """Spec 003 *Follow-ups 2026-11-27*: reported only; none changes a kill criterion."""
+    print("=" * 78)
+    print("FOLLOW-UPS (spec 003, 2026-11-27) — reported, not tested; the verdict stands")
+    print("=" * 78)
+    stale_rows, phase_rows = [], []
+    for src in ("combined", "histdata"):
+        px, stale, close_h = daily_prices(src)
+        for drop in (False, True):
+            p = px.where(~stale) if drop else px
+            tag = f"{src}, stale closes {'dropped' if drop else 'kept'}"
+            df = regress(p)
+            print(f"\n--- {tag}: n/252 = {df['std_n'].iloc[0] / 252:.1f} y; t=3 bar {t3_bar(df):.2f}")
+            print_table(df)
+            df.insert(0, "source", src); df.insert(1, "stale_dropped", drop)
+            stale_rows.append(df)
+            sig, _, vol = signals_for(p)
+            for h in HORIZONS[1:]:
+                y = forward_return(p, h, vol)
+                for k in range(h):
+                    phase_rows.append({"source": src, "stale_dropped": drop, "h": h, "phase": k,
+                                       "std_t_hc": predictive_regression(sig, y, h, phase=k)["t_hc"]})
+        mt = close_h.index.day_of_week < 4
+        print(f"\n  {src}: {int(stale.sum())} stale closes of {len(px):,} days "
+              f"(Mon-Thu close before 23:00 UTC or Friday before 19:00); "
+              f"Mon-Thu before 12:00 UTC: {int((mt & (close_h < 12)).sum())}, "
+              f"before 08:00: {int((mt & (close_h < 8)).sum())}")
+    RESULTS_DIR.mkdir(exist_ok=True)
+    pd.concat(stale_rows).to_csv(RESULTS_DIR / "003_follow_ups_tables.csv", index=False)
+    ph = pd.DataFrame(phase_rows)
+    ph.to_csv(RESULTS_DIR / "003_follow_ups_phase.csv", index=False)
+    print("\nPhase sensitivity of the standardised t_hc over every block start (phase 0 is the test):")
+    summ = ph.groupby(["source", "stale_dropped", "h"])["std_t_hc"].agg(
+        phase0=lambda s: s.iloc[0], lo="min", hi="max")
+    print(summ.round(2).to_string())
+    print(f"\n  largest |t_hc| over every configuration, horizon and phase: "
+          f"{max(ph['std_t_hc'].abs().max(), max(d_['std_t_hc'].abs().max() for d_ in stale_rows)):.2f} "
+          f"vs the {BONF_T} bar")
 
 
 if __name__ == "__main__":
@@ -184,5 +267,7 @@ if __name__ == "__main__":
         raise SystemExit("harness check failed — fix before running on real data")
     if "--data" in sys.argv:
         run_real()
-    else:
+    if "--follow-ups" in sys.argv:
+        run_follow_ups()
+    if not {"--data", "--follow-ups"} & set(sys.argv):
         print("harness only. re-run with --data once dgs2.csv and jgbcme_all.csv are in place.")
