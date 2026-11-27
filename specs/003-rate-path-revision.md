@@ -141,6 +141,9 @@ means the vol-standardisation was unnecessary, and a large ratio on the
 > (`HANDOFF.md` §4); the script still writes them to the CSV as `vsraw_*`, identical to the
 > previous commit's output on the same data, as is every `std_*` and MDE column. See *Follow-ups 2026-11-27*
 > for the `histdata`-only run and two further checks.
+> Confirmed from a fresh clone of `research/remaining-work` at `4dbaf26` with the data
+> linked in: 157 tests pass, and `python scripts/rate_path_study.py --data --follow-ups`
+> prints the same output and writes byte-identical CSVs.
 >
 > **Restated 2026-11-26 on current code; the verdict is unchanged.** First run
 > 2026-11-25 (table committed in `f35dfb3`), before three changes: the exec-hour spread
