@@ -163,5 +163,18 @@ date):** reported for every run. It decides only what happens next, not any pair
 tested on synthetic data with a planted reversal (must be recovered) and a null (must not pass)
 before it touches real data (`CLAUDE.md`, *Validate the harness*).
 
+**Implementation details fixed with the code (2026-12-04, still before any pair data exists).**
+`src/usdjpy/weekend_gap.py`, `scripts/006_weekend_gap.py`, `tests/test_weekend_gap.py`.
+- F is the close of the last bar labelled before Fri 16:55 ET and is valid only if that bar ends at
+  most 60 min before 16:55 ET. O is the OPEN of the first bar labelled at or after Sun 17:00 ET and is
+  valid only if it starts within 120 min of 17:00 ET. A weekend failing either is lost (Step 0 counts).
+- Thresholds: `numpy.quantile` (linear) of the previous <= 260 valid weekends from 2010-01-01;
+  the current weekend never enters its own threshold (tested).
+- Prices at entry and exit follow `events.quote_at`: close of the last bar labelled <= T - 1 min,
+  at most 5 min old; a trade with a missing price is counted and dropped, never filled late.
+- Harness validation on synthetic weekends (before real data): no effect, 0 of 40 samples pass;
+  15% of the gap retraced (~9 bp gross), 73% of 30 pass; 50% retraced (~30 bp), 20 of 20 pass.
+  A simulated trap-8 EU-clock fault is flagged by Step 0 and removed by `fix_histdata_dst`.
+
 ## Results
 _Pending._
