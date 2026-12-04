@@ -1,6 +1,6 @@
 # Spec 006: Weekend-gap reversal
 
-**Author:** Haru · **Date:** 2026-11-24 · **Status:** idea
+**Author:** Haru · **Date:** 2026-11-24 · **Status:** pre-registered on EURUSD, GBPUSD, AUDUSD (amendment 2026-12-04); not run
 
 ## Hypothesis
 Weekend news piles up while FX is shut. At the Sunday 17:00 ET reopen (Wellington/Sydney, the thinnest
@@ -83,6 +83,85 @@ variants). 10%/15% tails may be reported as robustness but play no part in the d
 - F and O need custom lookups (last bar before / first bar after), not `quote_at`'s 5-min tolerance.
 - `costs.py` has no financing; add a per-night carry term for B/C.
 - `summarize()` periods (2005–14/2015–21/2022+) do not match the 2015–19/2020–24 split; compute it directly.
+
+## Amendment 2026-12-04: discovery sample is EURUSD, GBPUSD, AUDUSD (written before any of their data exists)
+
+Haru's decision (2026-12-01), following `TRIAGE-006-018.md` as accepted on 2026-11-27: spec 006 runs
+first on three USD pairs, **not on USDJPY**. Each pair starts its own spec count (triage sign-off), so
+this is trial 1 on each of the three samples and spends nothing of USDJPY 2007-2024's budget. Where
+this section and the text above disagree, this section governs. Nothing below has been looked at in data.
+
+**Why these pairs.** Dao et al. test 16 USD pairs and report reversal in 15; the mechanism (thin
+Wellington/Sydney reopen, gap-triggered flow, dealers rebuilding inventory) is not yen-specific.
+
+**Data.** HistData 1-min **bid** OHLC, 2007-2024, via
+`scripts/fetch_official.py --no-official --histdata-pairs eurusd,gbpusd,audusd`. Holdout years are not
+downloaded. Timing: the fetch rule in `TRIAGE-006-018.md` *Fetches* exists so that no second fetch can
+draw rate-limiting onto the Dukascopy gap-fill fetch. HistData is a different host and this runs on a
+different machine from that fetch, so it cannot; Haru gave the go-ahead on 2026-12-01.
+
+**Step 0 (before any return is computed; reports only counts and clock checks):**
+1. Bar coverage, per pair and year: weekends with a Friday reference F and a reopen print O (both
+   defined above); weekends lost; Sunday 17:00-19:00 ET minutes present.
+2. Clock: the UTC hour of each reopen print, split by NY DST regime and by the US/EU DST mismatch
+   windows (`datasets.us_eu_dst_mismatch_windows`). Correct stamps put the reopen at 21:00 UTC under
+   EDT and 22:00 UTC under EST. If, from 2019, mismatch-window reopens land one hour off (`CLAUDE.md`
+   trap 8), load that pair with `load_histdata_bid(pair, fix_dst=True)` and re-run the check, which must
+   then show no window off; otherwise `fix_dst=False`. Record the choice per pair in `docs/DATA.md`.
+3. If any pair loses more than 10% of 2015-2024 weekends, it is reported but excluded from the decision.
+
+**Rules: changes to the text above.**
+- Prices are **bid** throughout (F, O, fills), following spec 007's bid decision. The spread is
+  charged explicitly (below), not through a synthetic ask: `datasets` keys that ask on USDJPY's
+  Eightcap profile, which does not apply to these pairs.
+- Threshold seed: each pair's **own** HistData weekends 2010-2014 (not Dukascopy USDJPY). The rolling
+  260-weekend past-only percentile and the 52-weekend minimum are unchanged. **Main test
+  2015-01-01 -> 2024-12-31 unchanged** (post-publication). 2008-2014 is reported descriptively only:
+  it overlaps the paper's own out-of-sample window and decides nothing.
+- **Exits A and B only. Exit C is dropped** (three nights of spot financing; triage). Neither A nor B
+  crosses the 17:00 New York roll (entry Sun 23:00 UTC is after the Sunday reopen; exit B is Mon
+  16:50 ET), so no financing is charged.
+- **Dropped filters:** the 1.0-pip spread filter (a spread is not observable in bid-only data; the
+  PESSIMISTIC run replaces it); the MOF-intervention skip and the gotobi netting (USDJPY-specific).
+  Political-event weekends: flagged and reported separately, as above.
+- **Units:** returns in basis points of price, r = 10,000 x ln(exit / entry) x side. Pip = 0.0001 for
+  all three pairs; 1 pip = 1/price bp (EURUSD ~0.9 bp, GBPUSD ~0.75 bp, AUDUSD ~1.4 bp).
+- **Costs** (round trip, deducted per trade), not tuned on these data:
+
+  | | Spread paid (pips, once per round trip) | Slippage (pips per side) | Commission |
+  |---|---|---|---|
+  | Base | 1.0 | 0.1 | 0.2 bp per side |
+  | PESSIMISTIC | 3.0 | 0.3 | 0.2 bp per side |
+
+  The Sunday 23:00 UTC entry is in the Wellington/Sydney session, where spreads are wider than the
+  London-hours 0.1-0.5 pips; 1.0 pip all-in for both legs is a deliberate overestimate for London
+  exits and an estimate for the entry. If real per-pair spreads become available they are reported
+  alongside, not substituted.
+
+**Kill criteria: per pair**, applied to that pair alone. Primary statistic: pooled contrarian trades
+(both sides), **exit B**, 2015-2024, net bp under Base. The pair's result is **rejected** if any of:
+- mean net <= 0 under Base, or t < 2;
+- the mean has a different sign in 2015-2019 and 2020-2024;
+- mean net <= 0 under PESSIMISTIC.
+Exit A is reported under the same three tests but cannot rescue a pair whose exit B fails. Each side is
+reported separately; a single side is not accepted unless it alone passes all three.
+Report beside every result: n, MDE (`stats.min_detectable_pips` applied in bp: same formula), share
+of the gap retraced at entry, and MAE.
+
+**Across pairs (pooled; trades on the same weekend are clustered, `stats.clustered_t` on the Monday
+date):** reported for every run. It decides only what happens next, not any pair's verdict.
+
+**What happens next (decided now):**
+- **USDJPY is run** (spec 006 as originally written, exits A and B, counted against USDJPY 2007-2024)
+  **only if** at least two of the three pairs pass, **or** the pooled clustered result passes all three
+  criteria above with clustered t >= 2.
+- Otherwise spec 006 is **rejected on USD pairs** and USDJPY is **not** run, which keeps its trial.
+- Either way, nothing is traded on this result: a pass leads to the USDJPY run and, after it, the
+  2025-26 holdout and forward paper trading, as above.
+
+**Code.** `scripts/006_weekend_gap.py` with a pair-agnostic helper in `src/usdjpy/weekend_gap.py`,
+tested on synthetic data with a planted reversal (must be recovered) and a null (must not pass)
+before it touches real data (`CLAUDE.md`, *Validate the harness*).
 
 ## Results
 _Pending._
