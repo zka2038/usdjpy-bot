@@ -14,13 +14,17 @@ import argparse
 import datetime as dt
 import io
 import pathlib
+import sys
 import zipfile
 
 import pandas as pd
 import requests
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-OUT = ROOT / "data" / "official"
+sys.path.insert(0, str(ROOT / "src"))
+from usdjpy.config import DATA_DIR  # noqa: E402  (USDJPY_DATA_DIR in .env, else data/)
+
+OUT = DATA_DIR / "official"
 UA = {"User-Agent": "Mozilla/5.0 (research; usdjpy-bot)"}
 S = requests.Session()
 S.headers.update(UA)
@@ -133,8 +137,8 @@ def dukascopy_fetch_done() -> tuple[bool, str]:
     """True unless a Dukascopy gap-fill fetch exists whose log does not yet end in
     `stage 3 complete`. Looks for data/tokyo_hours here and in parent directories, as
     scripts/fetch_status.py does, so it finds the main checkout's tree from a worktree."""
-    for base in (ROOT, *ROOT.parents):
-        log = base / "data" / "tokyo_hours" / "fetch.log"
+    for log in (DATA_DIR / "tokyo_hours" / "fetch.log",
+                *(base / "data" / "tokyo_hours" / "fetch.log" for base in (ROOT, *ROOT.parents))):
         if log.exists():
             lines = log.read_text(errors="replace").splitlines()[-20:]
             done = any("stage 3 complete" in x for x in lines)

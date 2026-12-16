@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm
 
-from .config import DATA_DIR, HOLDOUT_START
+from .config import CALENDARS_DIR, DATA_DIR, HOLDOUT_START
 from .datasets import us_eu_dst_mismatch_windows
 from .events import compare, stratified_compare
 from .gapfill import jst_to_utc, quotes_at
@@ -118,7 +118,7 @@ def quoted_dates(bars: dict[str, pd.Series], dates, window: str) -> pd.DatetimeI
 
 def mof_dates() -> pd.DatetimeIndex:
     """Every date in the transcribed MOF intervention file, any pair (spec 019 *Rules*)."""
-    df = pd.read_csv(DATA_DIR / "calendars" / "mof_intervention_transcribed.csv", parse_dates=["date"])
+    df = pd.read_csv(CALENDARS_DIR / "mof_intervention_transcribed.csv", parse_dates=["date"])
     return pd.DatetimeIndex(sorted(df["date"].dt.normalize().unique()))
 
 

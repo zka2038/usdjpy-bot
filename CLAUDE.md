@@ -272,6 +272,11 @@ All of these manufacture *positive* results from no signal.
   fill restores the rest.
 - `data/` and `results/` are gitignored. A fresh clone has no data; symlink it or
   work in the clone that has it.
+- **Data location is per machine.** `USDJPY_DATA_DIR` in a git-ignored `.env` at the repo
+  root (see `.env.example`) moves bulk data off the repo, e.g. to an external SSD; unset means
+  `data/`. `config.DATA_DIR` resolves it and raises if the path is set but missing, rather
+  than falling back. `data/calendars/` is tracked and always read from the repo
+  (`config.CALENDARS_DIR`). Never hardcode `ROOT / "data"`: use `DATA_DIR`.
 
 ---
 

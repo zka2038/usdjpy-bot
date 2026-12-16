@@ -189,6 +189,7 @@ def test_fetch_guard_waits_for_dukascopy(tmp_path):
     (repo / "data" / "tokyo_hours").mkdir(parents=True)
     log = repo / "data" / "tokyo_hours" / "fetch.log"
     fo.ROOT = repo
+    fo.DATA_DIR = repo / "data"                 # hermetic: ignore this machine's .env
     log.write_text("stage 3\n  2008-12-08:    6048 ticks\n")
     assert fo.dukascopy_fetch_done()[0] is False
     log.write_text("  2014-12-31:    100 ticks\nstage 3 complete\n")

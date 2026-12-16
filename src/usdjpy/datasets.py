@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .config import DATA_DIR
+from .config import CALENDARS_DIR, DATA_DIR
 
 BARS = DATA_DIR / "bars_1min"
 FALLBACK_SPREAD = 0.003  # 0.3 pips
@@ -223,7 +223,7 @@ def load_ticks(month: str) -> pd.DataFrame:
 
 def interventions() -> pd.DataFrame:
     """MOF intervention days (Japan date). Positive `usd_bn_jpy` = MOF bought USD (yen-weakening)."""
-    df = pd.read_csv(DATA_DIR / "calendars" / "mof_intervention_transcribed.csv", parse_dates=["date"])
+    df = pd.read_csv(CALENDARS_DIR / "mof_intervention_transcribed.csv", parse_dates=["date"])
     df = df[df.pair == "USD/JPY"].copy()
     sign = df.mof_side.map({"buy_usd_sell_jpy": 1, "sell_usd_buy_jpy": -1})
     df["jpy_tn"] = df.amount_oku_yen / 1e4 * sign
@@ -231,11 +231,11 @@ def interventions() -> pd.DataFrame:
 
 
 def fomc() -> pd.DataFrame:
-    return pd.read_csv(DATA_DIR / "calendars" / "fomc_decisions.csv", parse_dates=["decision_date"]).set_index("decision_date")
+    return pd.read_csv(CALENDARS_DIR / "fomc_decisions.csv", parse_dates=["decision_date"]).set_index("decision_date")
 
 
 def boj() -> pd.DataFrame:
-    return pd.read_csv(DATA_DIR / "calendars" / "boj_mpm.csv", parse_dates=["start_date", "decision_date"]).set_index("decision_date")
+    return pd.read_csv(CALENDARS_DIR / "boj_mpm.csv", parse_dates=["start_date", "decision_date"]).set_index("decision_date")
 
 
 def cot(report: str = "tff") -> pd.DataFrame:

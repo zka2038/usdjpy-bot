@@ -35,7 +35,7 @@ import time
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[0] / "src"))
 
-from usdjpy.config import SYMBOL  # noqa: E402
+from usdjpy.config import DATA_DIR, SYMBOL  # noqa: E402
 
 PROBLEMS = re.compile(r"HTTP 429|ConnectionError|ConnectTimeout|Timeout|Failed to download|resuming in|restarted|Traceback|gave up")
 
@@ -50,8 +50,8 @@ def _load_fetcher():
 def find_tree(explicit: str | None) -> pathlib.Path:
     if explicit:
         return pathlib.Path(explicit).expanduser()
-    for base in [HERE.parents[0], *HERE.parents[0].parents]:
-        cand = base / "data" / "tokyo_hours"
+    for cand in [DATA_DIR / "tokyo_hours",
+                 *(base / "data" / "tokyo_hours" for base in [HERE.parents[0], *HERE.parents[0].parents])]:
         if (cand / "fetch.log").exists() or (cand / SYMBOL).is_dir():
             return cand
     raise SystemExit("No data/tokyo_hours found here or in a parent directory; pass --tree-root.")
