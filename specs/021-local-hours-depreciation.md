@@ -74,5 +74,15 @@ different sign in the halves; mean net <= 0 under PESSIMISTIC. Pooled, clustered
 **Next (decided now):** only if >= 2 of 3 pairs pass is a USDJPY Tokyo-hours test proposed to Haru (a
 counted run, never without approval). MDE beside every result.
 
+## Amendment 2026-12-17 (2): home-holiday diagnostic (written after the pairs' files were built, before any was opened or any 021 statistic computed)
+
+Suggested by the ideas thread. Reported, no pass/fail role, costs no trial: the same 021 window and side
+on days the **home market is shut** while the others are open, using the `holidays` package
+(version 0.109): NZDUSD `holidays.NZ()` national; USDCAD `holidays.CA(subdiv="ON")`; USDCHF
+`holidays.CH(subdiv="ZH")`; weekdays only, 25 Dec and 1 Jan excluded as in the main rule. If the effect
+is home-hours order flow it should be absent (mean near zero) on those days. Those days stay in the
+main test unchanged (the rule above does not skip home holidays). Reported: n, mean gross and net bp,
+t, beside the main result.
+
 ## Results
 _Pending._
