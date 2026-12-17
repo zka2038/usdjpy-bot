@@ -17,7 +17,7 @@ hypothesis do not start their own spec count.
 | 003 | [Rate-path revision](003-rate-path-revision.md) | bzk | — | — | rejected below SR 0.73; undecidable 0.73–0.98 |
 | 004 | [Turn-of-month separation](004-turn-of-month-separation.md) | bzk | — | — | B differs from unmatched control (t +3.28 / +2.80) but not from weekday-matched control (t +1.91 / +2.28, below 2.5): Gotobi-specific effect not established (2026-11-25 review); separation unanswerable; criterion 4 passes, 5 pending the measured spread; gap fill and matched test declared (see *Dukascopy fetch*) |
 | 005 | [Rate-path revision, trade simulation (H3)](005-rate-path-trade-test.md) | Haru | — | — | rejected |
-| 006 | [Weekend-gap reversal](006-weekend-gap-reversal.md) | Tier 1 #1 | Mon intraday | N (EURUSD/GBPUSD/AUDUSD HistData to fetch) | pre-registered on USD pairs 2026-12-04 |
+| 006 | [Weekend-gap reversal](006-weekend-gap-reversal.md) | Tier 1 #1 | Mon intraday | Y (EURUSD/GBPUSD/AUDUSD HistData, fetched 2026-12-17) | **rejected on USD pairs 2026-12-17** (0/3 pass, pooled exit B −2.3 bp, clustered t −0.93); USDJPY not run |
 | 007 | [No-news 1-min shock fade](007-no-news-shock-fade.md) | Tier 1 #2 | 15–60 min | Y on EURUSD/GBPUSD/AUDUSD (fixed-time exclusions) | pre-registered on USD pairs 2026-12-17 (trial 2 on each) |
 | 008 | [US release post-jump continuation](008-us-release-post-jump-continuation.md) | Tier 1 #3 | Hours – 1 day | N (release calendar) | idea |
 | 009 | [BoJ statement → press-conference reversal](009-boj-statement-press-conference-reversal.md) | Tier 1 #4 | Hours | partial (rate-check dates) | idea |
@@ -247,4 +247,8 @@ pass by chance, and Bonferroni (0.05/35) implies t ≈ 3.2. The compromise used 
 
 | Date | Spec | Variant | Sample | n | Mean net pips | t | Decision |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| 2026-12-17 | 006 | exit B (primary) | EURUSD HistData 2015-2024 | 45 | +2.97 bp | +0.36 | reject |
+| 2026-12-17 | 006 | exit B (primary) | GBPUSD HistData 2015-2024 | 52 | −18.98 bp | −2.08 | reject |
+| 2026-12-17 | 006 | exit B (primary) | AUDUSD HistData 2015-2024 | 46 | +11.51 bp | +1.27 | reject |
+| 2026-12-17 | 006 | exit A | each pair, 2015-2024 | 46 / 54 / 47 | −4.12 / −18.16 / −9.44 bp | −0.92 / −3.62 / −1.67 | reject (cannot rescue B) |
+| 2026-12-17 | 006 | pooled, exit B | three pairs | 143 | −2.27 bp | −0.93 (clustered) | reject; USDJPY not run |

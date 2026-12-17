@@ -1,6 +1,6 @@
 # Spec 006: Weekend-gap reversal
 
-**Author:** Haru · **Date:** 2026-11-24 · **Status:** pre-registered on EURUSD, GBPUSD, AUDUSD (amendment 2026-12-04); not run
+**Author:** Haru · **Date:** 2026-11-24 · **Status:** rejected on EURUSD, GBPUSD, AUDUSD (2026-12-17); USDJPY not run, by the pre-declared rule
 
 ## Hypothesis
 Weekend news piles up while FX is shut. At the Sunday 17:00 ET reopen (Wellington/Sydney, the thinnest
@@ -177,4 +177,37 @@ before it touches real data (`CLAUDE.md`, *Validate the harness*).
   A simulated trap-8 EU-clock fault is flagged by Step 0 and removed by `fix_histdata_dst`.
 
 ## Results
-_Pending._
+
+### 2026-12-17: USD-pair discovery run (amendment 2026-12-04, as pre-registered) — **REJECTED; USDJPY not run**
+
+Data: `histdata_<pair>_bid_2007_2024.parquet`, fetched 2026-12-17; Step 0 chose `fix_dst=True` for all
+three pairs (trap 8 present in each; record and coverage in `docs/DATA.md`). Command:
+`python scripts/006_weekend_gap.py run --fix-dst eurusd=1,gbpusd=1,audusd=1`; outputs
+`results/006_step0.json`, `results/006_usd_pairs_results.json`, `results/006_<pair>_trades_base.csv`.
+Net bp per trade, 2015-2024, Base costs unless stated; t naive per pair, clustered on the Monday pooled.
+
+| | Signals | n (B) | Exit B mean | t | PESS mean | 2015-19 / 2020-24 | MDE (B) | Exit A mean | t | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| EURUSD | 47 | 45 | +2.97 | +0.36 | +0.80 | +9.37 / −2.63 | 22.8 | −4.12 | −0.92 | reject (t; sign flips) |
+| GBPUSD | 54 | 52 | −18.98 | −2.08 | −20.86 | −22.23 / −12.86 | 25.6 | −18.16 | −3.62 | reject (wrong sign) |
+| AUDUSD | 48 | 46 | +11.51 | +1.27 | +8.10 | +11.81 / +11.29 | 25.4 | −9.44 | −1.67 | reject (t < 2) |
+| Pooled | | 143 (99 Mondays) | −2.27 | −0.93 cl. | | | 14.5 | −10.97 | −3.31 cl. | reject |
+
+Missing-price trades: 3 / 2 / 3. Median share of the gap already retraced at the 08:00 JST entry:
+0.23 / 0.28 / 0.36. Median MAE at exit B: −37 / −54 / −39 bp.
+
+**Decision (pre-declared rule): 0 of 3 pairs pass and the pooled result fails, so spec 006 is
+rejected on USD pairs and USDJPY is NOT run.** USDJPY 2007-2024 keeps its trial. Trial ledger: one
+spec spent on each of EURUSD, GBPUSD and AUDUSD 2007-2024.
+
+**What the null can and cannot say.** The per-pair MDE at exit B (23-26 bp; pooled 14.5 bp) is far
+above Dao et al.'s majors' alpha of 5-6 bp a week, so this does not rule out an effect of the
+published size on majors; it rules out the yen-sized reversal the spec quoted (+32 bp by the US close)
+on these three pairs. Not an informative null for small effects.
+
+**Observed, not tested (no decision; a new hypothesis if ever pursued):** exit A (Mon 16:00 JST) is
+negative on all three pairs, pooled −10.97 bp, clustered t −3.31: through the Tokyo session the
+largest gaps tended to *continue*, not reverse. This was not a declared hypothesis; reading it as one
+now would be a choice made on results. It could only be tested on a sample not yet looked at
+(another pair set or period), pre-registered first, and on spot it is a one-session hold with no
+financing. Listed for Haru, not specced.
