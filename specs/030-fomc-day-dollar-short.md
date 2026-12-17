@@ -79,4 +79,24 @@ EURUSD, GBPUSD, AUDUSD, NZDUSD, USDCAD, USDCHF HistData 2007-2024: the fourth sp
 (the paper finds no yen effect; a USDJPY run would be a counted fifth-plus spec and is not planned).
 
 ## Results
-_Pending._
+
+### 2026-12-17: Step 0 FAILED as declared — test not run, no signed return read
+
+`python scripts/030_fomc_basket.py step0` (all six pairs, unsigned 1-min returns only). Share of
+event-pairs whose largest |1-min return| between 12:00 and 15:30 ET falls within ±2 min of S:
+
+| S | n | Share | AUD | EUR | GBP | NZD | CAD | CHF |
+|---|---|---|---|---|---|---|---|---|
+| 12:30 | 48 | 0.42 | 0.50 | 0.25 | 0.38 | 0.50 | 0.38 | 0.50 |
+| 14:00 | 564 | 0.65 | 0.69 | 0.66 | 0.60 | 0.66 | 0.62 | 0.65 |
+| 14:15 | 246 | 0.48 | 0.39 | 0.61 | 0.51 | 0.34 | 0.49 | 0.51 |
+
+Every regime is below the declared 70%, so per the spec the run stopped here.
+
+Diagnostic (unsigned, after the failure, to tell a wrong clock from a strict criterion): the modal
+offset is 0 to +3 min in all three regimes and there is no cluster at ±60 min, so the clock and
+the time column look right. The misses are mostly (a) at 14:15 within ±10 min of S (71% of misses;
+2007-2011 bars are thin), (b) at 12:30 meetings around 14:04-14:28, i.e. the press conference, and
+(c) at 14:00 from 2019 on, about +36 min, also inside the press conference (hit rate 0.31 in 2022,
+0.27 in 2023). The largest move of the afternoon is often the press conference, not the statement.
+The criterion, not the clock, failed. Changing it is Haru's decision; nothing has been run.
