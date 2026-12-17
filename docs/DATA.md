@@ -77,7 +77,7 @@ with more columns. Rows from 2025 are holdout: on disk is not use; the loaders' 
 
 | File | Coverage | Source |
 |---|---|---|
-| `calendars/fomc_decisions.csv` | 2007 → 2027 (2027 tentative), incl. unscheduled calls; SEP flag | federalreserve.gov fomccalendars.htm + fomchistoricalYYYY.htm |
+| `calendars/fomc_decisions.csv` | 2007 → 2027 (2027 tentative), incl. unscheduled calls; SEP flag | federalreserve.gov fomccalendars.htm + fomchistoricalYYYY.htm Column `statement_time_et` added 2026-12-17 (spec 030), scheduled meetings only: 14:15 to 2011-03; 12:30 at the eight press-conference meetings 2011-04-27..2012-12-12, 14:15 at the others; 14:00 from 2013-03-20 (Fed release 2013-03-13). Pre-2013 pages print no time; spec 030 Step 0 checks them on the bars. |
 | `calendars/boj_mpm.csv` | 2010 → 2027 (start + decision day) | boj.or.jp mpmsche_minu past.htm + index.htm |
 | `calendars/mof_intervention_transcribed.csv` | 1991-05 → 2026-08-03 | MOF foreign_exchange_intervention_operations.csv |
 

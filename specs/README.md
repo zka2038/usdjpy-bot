@@ -34,6 +34,7 @@ hypothesis do not start their own spec count.
 | 020 | [Benchmark-fix V-reversal](020-fixing-v-reversal.md) | Claude 2026-12-17 (Krohn-Mueller-Whelan JF 2024) | 1 h around London/ECB fixes | N (fresh-pair HistData) | **rejected 2026-12-17** (0/3; leg L pooled −1.6 bp, gross ≈ 0, MDE 0.7) |
 | 021 | [Local-trading-hours depreciation](021-local-hours-depreciation.md) | Claude 2026-12-17 (Breedon-Ranaldo JMCB 2013) | one session | N (fresh-pair HistData) | **rejected 2026-12-17** (0/3; pooled −2.6 bp); yen not tested |
 | 022 | [Weekend-gap continuation (Asian session)](022-weekend-gap-continuation.md) | Claude 2026-12-17 (from 006's exit A, observation only) | Mon intraday | N (unseen sample) | **rejected 2026-12-17** (pooled −1.3 bp, t −0.61; 006's exit-A pattern did not replicate) |
+| 030 | [FOMC-day dollar short](030-fomc-day-dollar-short.md) | ideas thread 2026-12-17 (Mueller-Tahbaz-Salehi-Vedolin JF 2017) | T−1 16:00 ET to statement | Y (six USD pairs HistData) | pre-registered 2026-12-17; waiting for Haru's go-ahead to run |
 
 "Partial/N" items and how to fill them are listed in each spec's *Data needed* section.
 
