@@ -1,6 +1,6 @@
 # Spec 021: Local-trading-hours depreciation (Breedon-Ranaldo)
 
-**Author:** Claude (for Haru) · **Date:** 2026-12-17 · **Status:** pre-registered on NZDUSD, USDCAD, USDCHF (2026-12-17); not run
+**Author:** Claude (for Haru) · **Date:** 2026-12-17 · **Status:** rejected on NZDUSD, USDCAD, USDCHF (2026-12-17)
 
 ## Hypothesis
 Market participants are net buyers of foreign currency during their own trading hours (importers,
@@ -85,4 +85,19 @@ main test unchanged (the rule above does not skip home holidays). Reported: n, m
 t, beside the main result.
 
 ## Results
-_Pending._
+
+### 2026-12-17: NZDUSD, USDCAD, USDCHF (as pre-registered) — **REJECTED; no USDJPY proposal**
+
+`results/021_<pair>.csv`, `results/020_022_results.json`. Short the home currency over its session.
+
+| | n | Gross | Net Base (t) | Net PESS | 2015-19 / 2020-24 | MDE | Home-holiday gross (n, t) |
+|---|---|---|---|---|---|---|---|
+| NZDUSD 12:00-17:00 Wellington | 2,522 | −2.03 | −4.23 (−6.79) | −7.84 | −3.70 / −4.79 | 1.75 | −3.21 (82, −0.98) |
+| USDCAD 08:00-16:55 Toronto | 2,488 | −0.58 | −1.90 (−2.50) | −3.73 | −1.72 / −2.09 | 2.12 | +0.17 (67, +0.05) |
+| USDCHF 08:00-17:00 Zurich | 2,536 | +0.02 | −1.65 (−1.77) | −4.18 | −1.56 / −1.74 | 2.62 | −4.24 (57, −1.07) |
+| Pooled (t clustered by date) | | | −2.59 (−5.39) | | | | |
+
+No pair shows local-hours depreciation; NZD if anything **appreciates** in its afternoon (gross −2.0 bp
+for the short-NZD trade). The holiday diagnostic has nothing to explain (n 57-82, MDE ~9-11 bp).
+**0/3 pass: 021 rejected on fresh pairs; the USDJPY Tokyo-hours test is not proposed.** For spec 004
+this removes nothing: the yen was not tested, and these pairs say nothing about it.

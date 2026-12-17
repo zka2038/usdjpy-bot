@@ -31,9 +31,9 @@ hypothesis do not start their own spec count.
 | 017 | [Risk overlays (judged on drawdown)](017-risk-overlays.md) | Overlay | Daily / weekly | partial (HAR model, release calendar) | idea |
 | 018 | [Expected-null calendar battery](018-expected-null-battery.md) | Tier 0d | Mixed | Y | idea; not to be run on USDJPY 2007–2024 (triage) |
 | 019 | [Yen-leg / dollar-leg split of the Gotobi-morning move](019-yen-dollar-split.md) | bzk | — (no trade) | N (six HistData pairs; fetch after the Dukascopy fetch completes) | idea, declared 2026-11-27; replaces the JPY-cross replication study |
-| 020 | [Benchmark-fix V-reversal](020-fixing-v-reversal.md) | Claude 2026-12-17 (Krohn-Mueller-Whelan JF 2024) | 1 h around London/ECB fixes | N (fresh-pair HistData) | pre-registered on NZDUSD/USDCAD/USDCHF 2026-12-17 |
-| 021 | [Local-trading-hours depreciation](021-local-hours-depreciation.md) | Claude 2026-12-17 (Breedon-Ranaldo JMCB 2013) | one session | N (fresh-pair HistData) | pre-registered on NZDUSD/USDCAD/USDCHF 2026-12-17; also a rival explanation for 004 |
-| 022 | [Weekend-gap continuation (Asian session)](022-weekend-gap-continuation.md) | Claude 2026-12-17 (from 006's exit A, observation only) | Mon intraday | N (unseen sample) | pre-registered on NZDUSD/USDCAD/USDCHF 2026-12-17 |
+| 020 | [Benchmark-fix V-reversal](020-fixing-v-reversal.md) | Claude 2026-12-17 (Krohn-Mueller-Whelan JF 2024) | 1 h around London/ECB fixes | N (fresh-pair HistData) | **rejected 2026-12-17** (0/3; leg L pooled −1.6 bp, gross ≈ 0, MDE 0.7) |
+| 021 | [Local-trading-hours depreciation](021-local-hours-depreciation.md) | Claude 2026-12-17 (Breedon-Ranaldo JMCB 2013) | one session | N (fresh-pair HistData) | **rejected 2026-12-17** (0/3; pooled −2.6 bp); yen not tested |
+| 022 | [Weekend-gap continuation (Asian session)](022-weekend-gap-continuation.md) | Claude 2026-12-17 (from 006's exit A, observation only) | Mon intraday | N (unseen sample) | **rejected 2026-12-17** (pooled −1.3 bp, t −0.61; 006's exit-A pattern did not replicate) |
 
 "Partial/N" items and how to fill them are listed in each spec's *Data needed* section.
 
@@ -259,3 +259,7 @@ pass by chance, and Bonferroni (0.05/35) implies t ≈ 3.2. The compromise used 
 | 2026-12-17 | 007 | H=60 (primary) | GBPUSD HistData 2015-2024 | 54,856 | −1.63 bp | −40.7 (day) | reject |
 | 2026-12-17 | 007 | H=60 (primary) | AUDUSD HistData 2015-2024 | 52,742 | −2.52 bp | −50.0 (day) | reject |
 | 2026-12-17 | 007 | H=15, H=30 | each pair | 62k-82k | −1.4 to −2.4 bp | all < −40 | reject (cannot rescue) |
+| 2026-12-17 | 020 | leg L (primary) | NZDUSD / USDCAD / USDCHF HistData 2015-2024 | ~2,480 each | −2.25 / −1.04 / −1.56 bp | −7.56 / −3.95 / −6.16 | reject |
+| 2026-12-17 | 020 | legs E, P | same | ~2,480 each | −1.2 to −2.6 bp | all < −3 | reject (cannot rescue) |
+| 2026-12-17 | 021 | home session | NZDUSD / USDCAD / USDCHF 2015-2024 | ~2,500 each | −4.23 / −1.90 / −1.65 bp | −6.79 / −2.50 / −1.77 | reject |
+| 2026-12-17 | 022 | exit A, with the gap, pooled | three pairs 2015-2024 | 139 | −1.27 bp | −0.61 (clustered) | reject |

@@ -1,6 +1,6 @@
 # Spec 020: Benchmark-fix V-reversal (dollar into the fix, out after it)
 
-**Author:** Claude (for Haru) · **Date:** 2026-12-17 · **Status:** pre-registered on NZDUSD, USDCAD, USDCHF (2026-12-17); not run
+**Author:** Claude (for Haru) · **Date:** 2026-12-17 · **Status:** rejected on NZDUSD, USDCAD, USDCHF (2026-12-17)
 
 ## Hypothesis
 Asset managers and corporates execute large dollar purchases at the benchmark fixes (Tokyo 09:55 JST,
@@ -84,4 +84,20 @@ of 3 pairs pass on L is a USDJPY London-fix test proposed to Haru (never run wit
 Reported beside each: n, MDE (`stats.min_detectable_pips`), each half, month-end days separately.
 
 ## Results
-_Pending._
+
+### 2026-12-17: NZDUSD, USDCAD, USDCHF (as pre-registered) — **REJECTED; no USDJPY proposal**
+
+`python scripts/020_022_fresh_pairs.py run --fix-dst nzdusd=1,usdcad=1,usdchf=1`; `results/020_<pair>_<leg>.csv`,
+`results/020_022_results.json`. Net bp per trade, 2015-2024, Base; one trade a day.
+
+| Leg | NZDUSD net (t) | USDCAD net (t) | USDCHF net (t) | Gross (N/C/C) | Pooled net, t clustered by date |
+|---|---|---|---|---|---|
+| **L** (primary, short USD 16:00-17:00 London) | −2.25 (−7.56) | −1.04 (−3.95) | −1.56 (−6.16) | −0.05 / +0.27 / +0.11 | −1.62, −7.41 |
+| E (short USD 14:15-15:15 Frankfurt) | −2.56 (−5.36) | −2.01 (−5.62) | −1.48 (−3.95) | −0.36 / −0.70 / +0.18 | −2.02, −5.93 |
+| P (long USD 15:00-15:59 London) | −2.26 (−5.48) | −1.34 (−3.58) | −1.21 (−3.32) | −0.06 / −0.02 / +0.46 | −1.60, −5.05 |
+
+n ≈ 2,480 a leg a pair. MDE 0.7-0.8 bp (leg L): a **well-powered null**. The gross is within ±0.5 bp of
+zero in every cell, against working-paper per-currency swings of ~2 bp (1999-2019): on these pairs,
+2015-2024, the post-fix reversal is not there to trade, and the cost (~1.2-1.8 bp) is all that is left.
+Month-end London fixes reported: −6.6 / −0.7 / −6.3 bp (n ≈ 95; decides nothing). **0/3 pass on L:
+020 rejected on fresh pairs; no USDJPY test proposed.**

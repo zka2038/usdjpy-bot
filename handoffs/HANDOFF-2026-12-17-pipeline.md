@@ -26,9 +26,20 @@ file points to them.
 Spec 007's amendment was corrected once before any real data: the stop fill now takes the worst of
 stop/open/close (the first rule was biased in favour of fades on jump paths; found by the harness).
 
+**Later the same day (after Haru's "yes, run 020-022 and merge", 12:03 UTC):** HistData NZDUSD /
+USDCAD / USDCHF 2007-2024 fetched (`fix_dst=True` for all three, `docs/DATA.md`); specs 020-022
+pre-registered on them before any data was opened, then run:
+
+| Spec | Verdict | Where |
+|---|---|---|
+| 020 fix V-reversal | **rejected**, 0/3 on leg L; gross ≈ 0 everywhere, MDE 0.7 bp | spec 020 *Results* |
+| 021 local-hours depreciation | **rejected**, 0/3; pooled −2.6 bp; holiday diagnostic uninformative | spec 021 *Results* |
+| 022 gap continuation | **rejected**, pooled −1.3 bp t −0.61 (MDE 6.5): 006's exit-A pattern did not replicate | spec 022 *Results* |
+
 ## 3. Trial ledger
 - USDJPY 2007-2024: **unchanged at N = 5**. Neither pre-declared rule triggered a USDJPY run.
 - EURUSD, GBPUSD, AUDUSD 2007-2024: **N = 2 each** (006, 007).
+- NZDUSD, USDCAD, USDCHF 2007-2024: **N = 3 each** (020, 021, 022).
 
 ## 4. New ideas (specs, status idea, not run)
 020 benchmark-fix V-reversal (Krohn-Mueller-Whelan, JF 2024); 021 local-hours depreciation
@@ -37,11 +48,11 @@ weekend-gap continuation (from 006's exit A, pooled −11 bp t −3.3 for the *r
 observation only, needs an unseen sample). All three propose fresh pairs (NZDUSD, USDCAD, USDCHF).
 
 ## 5. Decisions needed from Haru
-1. **Fetch HistData NZDUSD, USDCAD, USDCHF 2007-2024** (fresh samples for 020-022)? Same tool as today.
-2. **Which of 020-022 to pre-register and run** on those pairs (each is trial 1 there).
+1. ~~Fetch NZDUSD/USDCAD/USDCHF; run 020-022~~ done (all rejected).
+2. Threads split 2026-12-17 (Haru): this thread backtests; a data thread owns Dukascopy and any other
+   bid/ask source (the Dukascopy retry in §1 moved there); an ideas thread writes new specs from 030.
 3. **USDJPY runs (each spends one of spec 004's ~5 trials)**, none proposed by today's rules; candidates
    if wanted: spec 019 Stage 2 (yen/dollar split; needs the six-pair fetch), 021's Tokyo-hours test
    (only if 021 passes elsewhere).
-4. Branch housekeeping: `main` fast-forward to `feature/dukascopy-fetch` and deletion of merged
-   remote branches is waiting for Haru's typed OK (a card answer could not be acted on).
-5. Merging `claude/project-thread-z5fzd9` into `main` when this round is reviewed.
+4. ~~Branch housekeeping~~ done: `main` includes the Dukascopy downloader; merged branches deleted.
+5. ~~Merge this branch into `main`~~ done on Haru's "and merge".
