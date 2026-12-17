@@ -201,5 +201,22 @@ Before any real data is loaded, the harness must recover a planted level effect 
 bars (a fade-able stall at figures, and a continuation after crossing them) and must not pass a
 synthetic null, with jumps (`CLAUDE.md`, *Validate the harness*).
 
+**Correction 2026-12-17, before any real data (harness validation found it).** On synthetic 10-year
+null random walks with jumps (no level effect; `tests/test_round_levels.py` and a 36-seed size run,
+200 placebo sets each), the across-set bootstrap p fell below 0.0125 in **9 of 144** rule-samples
+(6%, about 5x its nominal 1.25%): the placebo sets are offsets 10-40 pips from the same price path,
+so they are strongly correlated with each other and give only a few independent comparisons, and the
+round set is often the extreme of very few. Criterion 1 is therefore kept and **criterion 1b is
+added** (stricter only; nothing is loosened): with d_q = round-level mean net (Base) in calendar
+quarter q minus the mean over the 1,000 sets of their quarter-q means, the one-sided t of mean(d_q)
+over the 2015-2024 quarters must be >= the Student-t critical value at alpha = 0.0125 (k - 1 df). On
+the same nulls the quarter t passed 1 of 96, and criteria 1 and 1b together 1 of 96. The modifier
+rule needs both 1 and 1b. The MDE of the quarter test, (t_crit + z(0.80)) x sd(d_q) / sqrt(k), is
+reported beside the across-set MDE. Pooled: the same, with quarter sums added across pairs. No
+threshold, parameter, level or other criterion changed. Synthetic recovery: a planted stall at
+figures gives fade-00 round-minus-placebo +4.2 bp, p 0.000, quarter t +8.3 (fails only the cost
+criteria, as a 5-pip target cannot pay PESSIMISTIC's 3-pip spread); a planted continuation after
+crossing gives B60-00 +17.1 bp, p 0.000, quarter t +27.9, passes every criterion.
+
 ## Results
 _Pending._

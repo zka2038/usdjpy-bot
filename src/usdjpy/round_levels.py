@@ -25,6 +25,7 @@ import dataclasses
 import numpy as np
 import pandas as pd
 from scipy.stats import norm
+from scipy.stats import t as t_dist
 
 from .config import HOLDOUT_START
 from .stats import clustered_t, min_detectable_pips
@@ -86,7 +87,7 @@ def make_bars(df: pd.DataFrame) -> Bars:
     idx = pd.DatetimeIndex(df.index)
     assert idx.is_monotonic_increasing and idx.is_unique
     p = {k: np.round(df[k].to_numpy(float) * 1e4, 1) for k in ("open", "high", "low", "close")}
-    tmin = (idx.asi8 // 60_000_000_000).astype(np.int64)
+    tmin = (idx.as_unit("s").asi8 // 60).astype(np.int64)
     return Bars(p["open"], p["high"], p["low"], p["close"], tmin, idx, excluded(idx))
 
 
@@ -102,7 +103,7 @@ def session(bars: Bars, window: str) -> np.ndarray:
         loc = bars.index.tz_convert(ET)
         m = loc.hour.to_numpy() * 60 + loc.minute.to_numpy()
         ok = (loc.day_of_week.to_numpy() < 5) & (m >= 12 * 60) & (m < 16 * 60)
-        day = (loc.tz_localize(None).asi8 // 60_000_000_000) // 1440
+        day = (loc.tz_localize(None).as_unit("s").asi8 // 60) // 1440
     else:
         raise ValueError(window)
     return np.where(ok, day, -1).astype(np.int64)
@@ -246,7 +247,8 @@ def _trades(bars: Bars, fi: np.ndarray, fp: np.ndarray, d: np.ndarray, stop: np.
     exit_i[st] = jj[rows[st], fs[st]]
     reason[st] = "stop"
     gt = (fg_ < fs_)
-    exit_px[gt] = target[gt]
+    if target is not None:
+        exit_px[gt] = target[gt]
     exit_i[gt] = jj[rows[gt], fg[gt]]
     reason[gt] = "target"
     # entry bar: intrabar fill and the bar reaches the stop -> stopped at worse of stop and close
@@ -302,7 +304,31 @@ def period_sums(tr: pd.DataFrame, periods=PERIODS) -> dict[str, tuple[int, float
     for k, (a, b) in periods.items():
         m = (tr["entry_time"] >= a) & (tr["entry_time"] < b)
         out[k] = (int(m.sum()), float(tr.loc[m, "net_base"].sum()))
+    a, b = periods["main"]
+    m = tr[(tr["entry_time"] >= a) & (tr["entry_time"] < b)]
+    q = m["entry_time"].dt.tz_convert(None).dt.to_period("Q").astype(str)
+    g = m.groupby(q)["net_base"].agg(["size", "sum"])
+    out["Q"] = {k: (int(r["size"]), float(r["sum"])) for k, r in g.iterrows()}
     return out
+
+
+def quarter_diff_t(tr: pd.DataFrame, plc: dict, offsets: np.ndarray, periods=PERIODS) -> dict:
+    """Round-minus-placebo by calendar quarter of the main period: d_q = round mean in q minus the
+    mean over placebo sets of their q means; one-sided t of mean(d_q) over quarters (quarters are
+    the independent blocks; the placebo sets are not)."""
+    rq = period_sums(tr, periods)["Q"]
+    d = []
+    for q, ns in rq.items():
+        ms = [plc[float(o)]["Q"][q][1] / plc[float(o)]["Q"][q][0] for o in offsets
+              if q in plc[float(o)]["Q"] and plc[float(o)]["Q"][q][0] > 0]
+        if ns[0] > 0 and ms:
+            d.append(ns[1] / ns[0] - float(np.mean(ms)))
+    d = np.asarray(d)
+    k = len(d)
+    t = d.mean() / (d.std(ddof=1) / np.sqrt(k)) if k > 2 and d.std(ddof=1) > 0 else np.nan
+    return {"k": k, "mean": float(d.mean()) if k else np.nan, "t": float(t),
+            "t_crit": float(t_dist.ppf(1 - ALPHA, k - 1)) if k > 1 else np.nan,
+            "sd": float(d.std(ddof=1)) if k > 1 else np.nan}
 
 
 def rule_key(rule: str, lv: str) -> str:
@@ -390,4 +416,22 @@ def pool(trs: dict[str, pd.DataFrame], plcs: dict[str, dict], offsets: np.ndarra
             n = sum(plcs[p][o][per][0] for p in plcs)
             s = sum(plcs[p][o][per][1] for p in plcs)
             plc[o][per] = (n, s)
+        qs = set().union(*(plcs[p][o]["Q"].keys() for p in plcs))
+        plc[o]["Q"] = {q: (sum(plcs[p][o]["Q"].get(q, (0, 0.0))[0] for p in plcs),
+                           sum(plcs[p][o]["Q"].get(q, (0, 0.0))[1] for p in plcs)) for q in qs}
     return tr, plc
+
+
+def apply_quarter_criterion(ev: dict) -> dict:
+    """Criterion 1b (correction 2026-12-17, before any real data): the round-minus-placebo
+    difference must also clear a one-sided t over calendar quarters at alpha = 0.0125. Added
+    because the across-set bootstrap p rejects ~8x too often on a synthetic null (the 1,000 sets
+    are strongly correlated with each other and give only a few independent comparisons)."""
+    qt = ev["quarter_t"]
+    if not (qt["t"] >= qt["t_crit"]):
+        ev["reasons"] = ev["reasons"] + [f"1b: quarter t {qt['t']:+.2f} < {qt['t_crit']:.2f}"]
+    ev["passes"] = not ev["reasons"]
+    ev["modifier"] = bool(ev["p_boot"] < ALPHA and qt["t"] >= qt["t_crit"])
+    ev["mde_quarter_bp"] = (t_dist.ppf(1 - ALPHA, qt["k"] - 1) + norm.ppf(0.80)) * qt["sd"] / np.sqrt(qt["k"]) \
+        if qt["k"] > 1 else np.nan
+    return ev
