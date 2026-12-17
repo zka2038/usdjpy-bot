@@ -1,7 +1,9 @@
 """Loaders for everything in data/. See docs/DATA.md for provenance and caveats.
 
 All price loaders return 1-minute bars indexed by UTC timestamp with at least `bid` and `ask`
-columns (bar close), which is what usdjpy.events.window_trades expects.
+columns (bar close), which is what usdjpy.events.window_trades expects. `load_minute(...,
+ohlc=True)` adds the bid bar's `bid_open`, `bid_high` and `bid_low`, for stops and MAE. No
+source carries ask extremes (Eightcap stores the ask close only).
 
 BID-only sources get a synthetic ask: bid + the median Eightcap spread for that JST hour
 (2024-26 raw-spread account, ~0.25 pips most hours, ~5 pips at the 17:00 NY rollover).
@@ -9,6 +11,7 @@ Historical spreads were wider (esp. 2007-2012), so always also check PESSIMISTIC
 """
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 from .config import DATA_DIR, SYMBOL
@@ -42,7 +45,8 @@ def _hourly_spread_profile(allow_fallback: bool = False) -> pd.Series:
     return prof.reindex(range(24)).fillna(FALLBACK_SPREAD)
 
 
-def _with_synthetic_ask(bid: pd.Series, source: str, exec_lag: str = "1min") -> pd.DataFrame:
+def _with_synthetic_ask(bid: pd.Series, source: str, exec_lag: str = "1min",
+                        profile: pd.Series | None = None) -> pd.DataFrame:
     """Attach a synthetic ask keyed on the EXECUTION hour, not the bar's own hour.
 
     `events.quote_at(ts)` fills on the bar at `ts - 1min`, so the bar labelled T is
@@ -51,34 +55,126 @@ def _with_synthetic_ask(bid: pd.Series, source: str, exec_lag: str = "1min") -> 
     spread (0.600 pips, still decaying from the 06:00 NY rollover spike) instead of
     hour 8 (0.360) - 0.24 pips a trade on a 1.8-pip effect. `exec_lag` must track
     `quote_at`'s offset; if that changes, change this.
+
+    `profile` (spread in price units by JST hour) overrides the Eightcap profile;
+    tests pass one so they need no data file.
     """
-    prof = _hourly_spread_profile()
+    prof = _hourly_spread_profile() if profile is None else profile
     exec_hour = (bid.index + pd.Timedelta(exec_lag)).tz_convert("Asia/Tokyo").hour
     spread = prof.reindex(exec_hour).to_numpy()
     return pd.DataFrame({"bid": bid.astype("float64"), "ask": bid.to_numpy() + spread, "spread": spread,
                          "source": source}, index=bid.index)
 
 
-def load_minute(source: str = "combined") -> pd.DataFrame:
+HISTDATA_EU_DST_FROM = 2019
+
+
+def us_eu_dst_mismatch_windows(years) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+    """UTC spans in which US and EU clocks disagree, one pair per year:
+    US spring change (2nd Sunday of March, 07:00 UTC) to EU spring change (last
+    Sunday of March, 01:00 UTC), and EU autumn change (last Sunday of October,
+    01:00 UTC) to US autumn change (1st Sunday of November, 06:00 UTC). Every
+    boundary falls inside the FX weekend close."""
+    def sundays(y, m):
+        d = pd.date_range(f"{y}-{m:02d}-01", periods=31, freq="D", tz="UTC")
+        return d[(d.month == m) & (d.day_of_week == 6)]
+    out = []
+    for y in years:
+        out.append((sundays(y, 3)[1] + pd.Timedelta("7h"), sundays(y, 3)[-1] + pd.Timedelta("1h")))
+        out.append((sundays(y, 10)[-1] + pd.Timedelta("1h"), sundays(y, 11)[0] + pd.Timedelta("6h")))
+    return out
+
+
+def fix_histdata_dst(s: pd.Series | pd.DataFrame) -> pd.Series | pd.DataFrame:
+    """Shift HistData bars +60 min inside the US/EU DST mismatch weeks from 2019 on.
+
+    The parquet was built by localising HistData's raw stamps to America/New_York.
+    That is right everywhere except here: from 2019 HistData's raw clock changes on
+    EU DST dates, so in the weeks between the US and EU changes the bar labelled T
+    carries the true T+60 price. Found by scripts/histdata_alignment_check.py: 75
+    dates against Dukascopy (2019, 2021-2023) and Eightcap (2024), all of them in a
+    mismatch window, all at +60; 2015-2018 have none. 2020, Nov 2023 and Mar 2024
+    have no second source and were checked on the reopen hour and intraday
+    volatility profile instead (same script). Windows start and end in the weekend
+    close, so the shift cannot collide with an unshifted bar.
+
+    Guard against double correction: a file with the EU-clock error reopens on the
+    Sundays inside these windows labelled 20:xx UTC (true 21:00), a correct file at
+    21:xx. If the Sunday reopens inside the windows are mostly at 21:00 or later, the
+    file has already been corrected (e.g. rebuilt), and shifting would break it, so
+    this raises instead. Re-run scripts/histdata_alignment_check.py after any rebuild.
+    """
+    idx = s.index
+    years = range(max(idx[0].year, HISTDATA_EU_DST_FROM), idx[-1].year + 1)
+    windows = us_eu_dst_mismatch_windows(years)
+    mask = np.zeros(len(idx), dtype=bool)
+    for a, b in windows:
+        mask |= (idx >= a) & (idx < b)
+    if len(idx) > 1:
+        reopen = idx[1:][(((idx[1:] - idx[:-1]) > pd.Timedelta("24h"))) & mask[1:]]
+        reopen = reopen[reopen.day_of_week == 6]
+        if len(reopen) and np.mean(reopen.hour >= 21) > 0.5:
+            raise AssertionError(
+                f"HistData bars already look DST-correct: {int(np.sum(reopen.hour >= 21))} of "
+                f"{len(reopen)} Sunday reopens inside the US/EU mismatch windows are at 21:00 UTC "
+                "or later, not 20:xx. fix_histdata_dst would shift them an hour late. Was the "
+                "file rebuilt? Re-run scripts/histdata_alignment_check.py.")
+    new = idx.where(~mask, idx + pd.Timedelta(minutes=60))
+    out = s.copy()
+    out.index = new
+    out = out.sort_index()
+    if out.index.has_duplicates:
+        raise AssertionError("HistData DST shift produced duplicate timestamps")
+    return out
+
+
+OHLC_COLS = ("bid_open", "bid_high", "bid_low")
+
+
+def _add_bid_ohlc(out: pd.DataFrame, raw: pd.DataFrame, cols=("open", "high", "low")) -> pd.DataFrame:
+    """Append the bid bar's open/high/low as OHLC_COLS. `raw` must share `out`'s index."""
+    if not raw.index.equals(out.index):
+        raise AssertionError("OHLC frame is not aligned with the bars")
+    for new, old in zip(OHLC_COLS, cols):
+        out[new] = raw[old].astype("float64").to_numpy()
+    return out
+
+
+def load_minute(source: str = "combined", ohlc: bool = False) -> pd.DataFrame:
     """1-min bars. source: 'dukascopy_bidask' (2003-05 onward, REAL bid/ask, from
     scripts/fetch_dukascopy.py), 'dukascopy' (2007-2023 bid-only export, gappy), 'histdata'
-    (2015-2025-04, see docs/DATA.md for its gaps), 'eightcap' (2024-06 to 2026-06, real
-    bid/ask), or 'combined' (best available per period from the GitHub-seeded files)."""
+    (2015-2025-04; gappy Feb-Jul 2023, DST-corrected), 'eightcap' (2024-06 to 2026-06, real
+    bid/ask), or 'combined' (best available per period from the GitHub-seeded files).
+
+    ohlc=True appends `bid_open`, `bid_high`, `bid_low` (the default leaves them out, which
+    keeps every existing caller's frame and memory unchanged). The synthetic `spread` and
+    `ask` are keyed on the hour the bar's CLOSE is traded at (see _with_synthetic_ask),
+    so a stop tested inside bar T at T's own hour sees the next minute's spread; it differs
+    only on an hour boundary. A synthetic ask high is not the bid high plus that spread
+    unless the spread was constant over the bar."""
     if source == "dukascopy_bidask":
         from .dukascopy_store import load_m1
         m = load_m1(SYMBOL, DATA_DIR / "dukascopy")
-        return pd.DataFrame({"bid": m["bid_c"], "ask": m["ask_c"], "spread": m["ask_c"] - m["bid_c"],
-                             "source": "dukascopy_bidask"}, index=m.index)
+        out = pd.DataFrame({"bid": m["bid_c"], "ask": m["ask_c"], "spread": m["ask_c"] - m["bid_c"],
+                            "source": "dukascopy_bidask"}, index=m.index)
+        return _add_bid_ohlc(out, m, ("bid_o", "bid_h", "bid_l")) if ohlc else out
     if source == "dukascopy":
-        return _with_synthetic_ask(pd.read_parquet(BARS / "dukascopy_bid_2007_2023.parquet")["close"], "dukascopy")
+        raw = pd.read_parquet(BARS / "dukascopy_bid_2007_2023.parquet")
+        out = _with_synthetic_ask(raw["close"], "dukascopy")
+        return _add_bid_ohlc(out, raw) if ohlc else out
     if source == "histdata":
-        return _with_synthetic_ask(pd.read_parquet(BARS / "histdata_bid_2015_2025.parquet")["close"], "histdata")
+        raw = pd.read_parquet(BARS / "histdata_bid_2015_2025.parquet")
+        if not ohlc:
+            return _with_synthetic_ask(fix_histdata_dst(raw["close"]), "histdata")
+        fixed = fix_histdata_dst(raw[["open", "high", "low", "close"]])
+        return _add_bid_ohlc(_with_synthetic_ask(fixed["close"], "histdata"), fixed)
     if source == "eightcap":
         e = pd.read_parquet(BARS / "eightcap_bidask_2024_2026.parquet")
-        return pd.DataFrame({"bid": e["bid"].astype("float64"), "ask": e["ask"].astype("float64"),
-                             "spread": e["spread_mean"].astype("float64"), "source": "eightcap"}, index=e.index)
+        out = pd.DataFrame({"bid": e["bid"].astype("float64"), "ask": e["ask"].astype("float64"),
+                            "spread": e["spread_mean"].astype("float64"), "source": "eightcap"}, index=e.index)
+        return _add_bid_ohlc(out, e, ("bid_open", "bid_high", "bid_low")) if ohlc else out
     if source == "combined":
-        du, hd, ec = load_minute("dukascopy"), load_minute("histdata"), load_minute("eightcap")
+        du, hd, ec = (load_minute(s, ohlc=ohlc) for s in ("dukascopy", "histdata", "eightcap"))
         ec_start = ec.index[0]
         parts = [du[du.index < hd.index[0]], hd[hd.index < ec_start], ec]
         return pd.concat(parts).sort_index()
@@ -114,6 +210,22 @@ def cot(report: str = "tff") -> pd.DataFrame:
     df = pd.read_csv(DATA_DIR / "positioning" / f"cot_jpy_{report}_weekly.csv", parse_dates=["date"]).set_index("date")
     df["available_from"] = df.index + pd.Timedelta(days=3)
     return df
+
+
+def h10_daily() -> pd.DataFrame:
+    """Fed H.10 USDJPY noon buying rate (JPY per USD), one row per US business day; the
+    file's holiday rows (no rate) are dropped. Same series as FRED DEXJPUS in macro_daily().
+
+    `observed_at` (UTC) is 12:00 New York on the date: the instant the price prevailed,
+    which is what to align it with (timestamp trap 1: never pair it with a US close). It
+    is NOT when the series became available as data: the Fed publishes H.10 weekly and
+    FRED posts with a lag, so a rule that reads the published series rather than the
+    market must lag it further. Provenance: docs/DATA.md.
+    """
+    h = pd.read_csv(DATA_DIR / "macro" / "fred_h10_usdjpy_daily_1971_2026.csv",
+                    parse_dates=["date"]).set_index("date")["JPY_per_USD"].dropna()
+    noon = (h.index + pd.Timedelta("12h")).tz_localize("America/New_York").tz_convert("UTC")
+    return pd.DataFrame({"rate": h.to_numpy(dtype="float64"), "observed_at": noon}, index=h.index)
 
 
 def macro_daily() -> pd.DataFrame:
