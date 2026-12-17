@@ -122,6 +122,15 @@ def run(fix):
         b021[pair] = tb
         tb.to_csv(RESULTS_DIR / f"021_{pair}.csv", index=False)
         show("session", ev)
+        import holidays
+        hol = {"nzdusd": holidays.NZ(years=range(2015, 2025)),
+               "usdcad": holidays.CA(subdiv="ON", years=range(2015, 2025)),
+               "usdchf": holidays.CH(subdiv="ZH", years=range(2015, 2025))}[pair]
+        is_hol = np.array([d in hol for d in pd.DatetimeIndex(tb["date"]).date], bool)
+        ok = tb[(tb["status"] == "ok").to_numpy() & is_hol]
+        hd = {"gross": st.stats(ok["gross_bp"]), "net": st.stats(ok["net_bp"])}
+        res["021"][pair]["home_holiday_diagnostic"] = hd
+        print(f"  holiday    gross {f(hd['gross'])}   (home market shut; report only)")
         wk = wg.add_signals(wg.weekends(bars))
         wk["side"] = -wk["side"]                                   # with the gap
         tb, tp = wg.trades(bars, wk, wg.BASE), wg.trades(bars, wk, wg.PESSIMISTIC)
