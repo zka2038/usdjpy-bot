@@ -1,6 +1,6 @@
 # Spec 020: Benchmark-fix V-reversal (dollar into the fix, out after it)
 
-**Author:** Claude (for Haru) · **Date:** 2026-12-17 · **Status:** idea (not run; no data looked at for it)
+**Author:** Claude (for Haru) · **Date:** 2026-12-17 · **Status:** pre-registered on NZDUSD, USDCAD, USDCHF (2026-12-17); not run
 
 ## Hypothesis
 Asset managers and corporates execute large dollar purchases at the benchmark fixes (Tokyo 09:55 JST,
@@ -52,6 +52,36 @@ proposed. Report the MDE beside every null.
 
 ## Parameters
 Fix times (published), one-hour windows (fixed now, not tuned). Three legs = the three variants.
+
+## Amendment 2026-12-17: pre-registration on NZDUSD, USDCAD, USDCHF (before any of their data exists)
+
+**Data.** HistData M1 bid, `histdata_<pair>_bid_2007_2024.parquet` for NZDUSD, USDCAD, USDCHF, built by
+`fetch_official.py --no-official --histdata-pairs nzdusd,usdcad,usdchf` (not fetched when this was written).
+Clock: spec 006's Step 0 (reopen hour by DST regime and US/EU mismatch window, `weekend_gap.clock_check`)
+is run on each pair first; `fix_dst=True` if 2019+ mismatch-window reopens land at 20:00 UTC, and it
+must then show none there; recorded in `docs/DATA.md`. A pair losing > 10% of 2015-2024 weekdays (020,
+021) or weekends (022) is reported and excluded from the decision. Bid throughout; costs per trade, bp
+of price, exactly spec 006's amendment (Base: 1.0-pip spread + 0.1 pip slippage a side + 0.2 bp
+commission a side; PESSIMISTIC 3.0 / 0.3 / 0.2; pip 0.0001). Prices at time T: close of the last bar
+labelled <= T − 1 min, at most 5 min old (`weekend_gap.price_at`); a trade with a missing price is
+counted and dropped. Main test 2015-01-01 -> 2024-12-31; halves 2015-2019 / 2020-2024.
+
+**Trial accounting.** Specs 020, 021 and 022 are pre-registered together on the same three fresh pairs,
+so after this run each of NZDUSD, USDCAD, USDCHF 2007-2024 has N = 3. Nothing is spent on USDJPY.
+
+**Rules (governing where they differ from above).** Every weekday (London), not 25 Dec or 1 Jan.
+"Short USD" = long NZDUSD, short USDCAD, short USDCHF (r = 10,000 x ln(exit/entry) x side).
+- **L (primary):** short USD at 16:00 London, exit 17:00 London.
+- **E:** short USD at 14:15 Frankfurt, exit 15:15 Frankfurt.
+- **P:** long USD at 15:00 London, exit 15:59 London.
+Each leg is one trade a day; legs are evaluated separately.
+
+**Kill criteria per pair, leg L** (confirmatory, t >= 2; t clustered by nothing, one trade a day):
+reject if mean net <= 0 under Base or t < 2; different sign in the halves; mean net <= 0 under
+PESSIMISTIC. E and P are reported under the same tests and cannot rescue L. Pooled across pairs,
+clustered by date (`stats.clustered_t`, max_gap_days=0): reported. **Next (decided now):** only if >= 2
+of 3 pairs pass on L is a USDJPY London-fix test proposed to Haru (never run without approval).
+Reported beside each: n, MDE (`stats.min_detectable_pips`), each half, month-end days separately.
 
 ## Results
 _Pending._
