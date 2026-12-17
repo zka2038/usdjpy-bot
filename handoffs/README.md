@@ -23,6 +23,7 @@ the priority list.
 | `HANDOFF.md` | 2026-11-25 01:30, updated through 2026-11-27 | Project state, spec verdicts, superseded numbers | **Current** (rolling) |
 | `HANDOFF-2026-11-25-during-fetch.md` | 2026-11-25 17:00 | Rules while the Dukascopy fetch runs; records of Tasks 1-6 | §2 rules **current**; Tasks 1-6 **done** (records) |
 | `HANDOFF-2026-11-26-remaining.md` | 2026-11-26 00:00, updated through 2026-11-27 | What remains, fetch status snapshot and procedure, scope for continuing | **Current**: the detail behind the priority list |
+| `HANDOFF-2026-12-17-pipeline.md` | 2026-12-17 | HistData USD pairs; specs 006/007 rejected on USD pairs; Dukascopy 429; ideas 020-022; decisions for Haru | **Current**: read first after this page |
 | `HANDOFF-2026-11-26-next-session.md` | 2026-11-26 01:00, rewritten 2026-11-27 12:20, decisions added later that day | How to start a session: workspace, decisions not to reopen, how to work | **Current** |
 
 ### Convention for new handoffs
@@ -65,6 +66,11 @@ the priority list.
   A4 done the same day on the user's acceptance: spec 003's sizing column restated as
   fixed-notional, and its `histdata`-only, stale-close and block-phase checks recorded;
   verdict unchanged. The stale-close finding is CLAUDE.md timestamp trap 9 (157 tests).
+
+- **2026-12-17:** HistData EURUSD/GBPUSD/AUDUSD 2007-2024 fetched; spec 006 rejected on USD pairs
+  (USDJPY not run); spec 007 pre-registered and rejected on USD pairs; the old gap-fill fetch
+  abandoned by Haru, own Dukascopy probe blocked (HTTP 429); specs 020-022 written as ideas.
+  (`HANDOFF-2026-12-17-pipeline.md`)
 
 **In progress**
 - **Dukascopy gap-fill fetch, stage 3** (2007-2014 Tokyo mornings): runs unattended under

@@ -17,8 +17,8 @@ hypothesis do not start their own spec count.
 | 003 | [Rate-path revision](003-rate-path-revision.md) | bzk | — | — | rejected below SR 0.73; undecidable 0.73–0.98 |
 | 004 | [Turn-of-month separation](004-turn-of-month-separation.md) | bzk | — | — | B differs from unmatched control (t +3.28 / +2.80) but not from weekday-matched control (t +1.91 / +2.28, below 2.5): Gotobi-specific effect not established (2026-11-25 review); separation unanswerable; criterion 4 passes, 5 pending the measured spread; gap fill and matched test declared (see *Dukascopy fetch*) |
 | 005 | [Rate-path revision, trade simulation (H3)](005-rate-path-trade-test.md) | Haru | — | — | rejected |
-| 006 | [Weekend-gap reversal](006-weekend-gap-reversal.md) | Tier 1 #1 | Mon intraday | N (EURUSD/GBPUSD/AUDUSD HistData to fetch) | pre-registered on USD pairs 2026-12-04 |
-| 007 | [No-news 1-min shock fade](007-no-news-shock-fade.md) | Tier 1 #2 | 15–60 min | partial (release calendar) | idea |
+| 006 | [Weekend-gap reversal](006-weekend-gap-reversal.md) | Tier 1 #1 | Mon intraday | Y (EURUSD/GBPUSD/AUDUSD HistData, fetched 2026-12-17) | **rejected on USD pairs 2026-12-17** (0/3 pass, pooled exit B −2.3 bp, clustered t −0.93); USDJPY not run |
+| 007 | [No-news 1-min shock fade](007-no-news-shock-fade.md) | Tier 1 #2 | 15–60 min | Y on EURUSD/GBPUSD/AUDUSD (fixed-time exclusions) | **rejected on USD pairs 2026-12-17** (0/3; H=60 net −1.6 to −2.5 bp, gross ≈ −0.3, placebo-like); USDJPY not proposed |
 | 008 | [US release post-jump continuation](008-us-release-post-jump-continuation.md) | Tier 1 #3 | Hours – 1 day | N (release calendar) | idea |
 | 009 | [BoJ statement → press-conference reversal](009-boj-statement-press-conference-reversal.md) | Tier 1 #4 | Hours | partial (rate-check dates) | idea |
 | 010 | [Round-number fade / breakout vs placebo](010-round-number-fade-breakout.md) | Tier 1 #5 | 30–120 min | Y (loader needs high/low) | idea |
@@ -31,6 +31,9 @@ hypothesis do not start their own spec count.
 | 017 | [Risk overlays (judged on drawdown)](017-risk-overlays.md) | Overlay | Daily / weekly | partial (HAR model, release calendar) | idea |
 | 018 | [Expected-null calendar battery](018-expected-null-battery.md) | Tier 0d | Mixed | Y | idea; not to be run on USDJPY 2007–2024 (triage) |
 | 019 | [Yen-leg / dollar-leg split of the Gotobi-morning move](019-yen-dollar-split.md) | bzk | — (no trade) | N (six HistData pairs; fetch after the Dukascopy fetch completes) | idea, declared 2026-11-27; replaces the JPY-cross replication study |
+| 020 | [Benchmark-fix V-reversal](020-fixing-v-reversal.md) | Claude 2026-12-17 (Krohn-Mueller-Whelan JF 2024) | 1 h around London/ECB fixes | N (fresh-pair HistData) | **rejected 2026-12-17** (0/3; leg L pooled −1.6 bp, gross ≈ 0, MDE 0.7) |
+| 021 | [Local-trading-hours depreciation](021-local-hours-depreciation.md) | Claude 2026-12-17 (Breedon-Ranaldo JMCB 2013) | one session | N (fresh-pair HistData) | **rejected 2026-12-17** (0/3; pooled −2.6 bp); yen not tested |
+| 022 | [Weekend-gap continuation (Asian session)](022-weekend-gap-continuation.md) | Claude 2026-12-17 (from 006's exit A, observation only) | Mon intraday | N (unseen sample) | **rejected 2026-12-17** (pooled −1.3 bp, t −0.61; 006's exit-A pattern did not replicate) |
 
 "Partial/N" items and how to fill them are listed in each spec's *Data needed* section.
 
@@ -247,4 +250,16 @@ pass by chance, and Bonferroni (0.05/35) implies t ≈ 3.2. The compromise used 
 
 | Date | Spec | Variant | Sample | n | Mean net pips | t | Decision |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| 2026-12-17 | 006 | exit B (primary) | EURUSD HistData 2015-2024 | 45 | +2.97 bp | +0.36 | reject |
+| 2026-12-17 | 006 | exit B (primary) | GBPUSD HistData 2015-2024 | 52 | −18.98 bp | −2.08 | reject |
+| 2026-12-17 | 006 | exit B (primary) | AUDUSD HistData 2015-2024 | 46 | +11.51 bp | +1.27 | reject |
+| 2026-12-17 | 006 | exit A | each pair, 2015-2024 | 46 / 54 / 47 | −4.12 / −18.16 / −9.44 bp | −0.92 / −3.62 / −1.67 | reject (cannot rescue B) |
+| 2026-12-17 | 006 | pooled, exit B | three pairs | 143 | −2.27 bp | −0.93 (clustered) | reject; USDJPY not run |
+| 2026-12-17 | 007 | H=60 (primary) | EURUSD HistData 2015-2024 | 49,423 | −1.75 bp | −46.5 (day) | reject |
+| 2026-12-17 | 007 | H=60 (primary) | GBPUSD HistData 2015-2024 | 54,856 | −1.63 bp | −40.7 (day) | reject |
+| 2026-12-17 | 007 | H=60 (primary) | AUDUSD HistData 2015-2024 | 52,742 | −2.52 bp | −50.0 (day) | reject |
+| 2026-12-17 | 007 | H=15, H=30 | each pair | 62k-82k | −1.4 to −2.4 bp | all < −40 | reject (cannot rescue) |
+| 2026-12-17 | 020 | leg L (primary) | NZDUSD / USDCAD / USDCHF HistData 2015-2024 | ~2,480 each | −2.25 / −1.04 / −1.56 bp | −7.56 / −3.95 / −6.16 | reject |
+| 2026-12-17 | 020 | legs E, P | same | ~2,480 each | −1.2 to −2.6 bp | all < −3 | reject (cannot rescue) |
+| 2026-12-17 | 021 | home session | NZDUSD / USDCAD / USDCHF 2015-2024 | ~2,500 each | −4.23 / −1.90 / −1.65 bp | −6.79 / −2.50 / −1.77 | reject |
+| 2026-12-17 | 022 | exit A, with the gap, pooled | three pairs 2015-2024 | 139 | −1.27 bp | −0.61 (clustered) | reject |

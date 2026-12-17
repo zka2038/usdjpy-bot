@@ -573,6 +573,24 @@ it changes no rule, window, group, threshold or kill criterion:
 2. A spread sample, 2015–2024
 3. Every weekday, 2007–2014
 
+### Note 2026-12-17: the gap-fill fetch is abandoned (Haru's decision; no filled data seen)
+
+Haru, 2026-12-17 11:51 UTC, verbatim: "the fetch has not finished regard as not going to happen and
+do it urself". The collaborator's `download_gap_fill.py` fetch into `data/tokyo_hours/` (on another
+machine) never logged `stage 3 complete` and is treated as **not going to happen**; nothing from it is
+on this machine and none of it has been read. The requirement is replaced, not dropped: the same
+real bid/ask is to be fetched on this machine with `feature/dukascopy-fetch`'s
+`scripts/fetch_dukascopy.py` (Dukascopy 1-min bid and ask candles, `DATA_DIR/dukascopy/USDJPY/m1/`),
+2024 first and then backwards, one year a run, `--workers 1 --rate 0.5`, stopping for the day on any
+HTTP 429. That is a different file layout and bar type from `data/tokyo_hours/`, so before any of it
+is used here this section needs a further dated amendment saying how `scripts/004_gap_fill_analysis.py`
+reads it; Step 0's source-agreement thresholds below apply unchanged.
+
+**First attempt, 2026-12-17 ~11:55 UTC:** `fetch_dukascopy.py probe` returned HTTP 429 on all four
+probe files (m1 2003-05-05, 2014-03-04, 2024-07-09; tick 2024-07-09 10h), with the internet up: this
+address is currently rate-limited. Per the rule, nothing more was sent that day. Retry with one probe
+on a later day.
+
 ### Step 0: source agreement, before any fill is used
 
 The fill is spliced into series it must match. Compare the Dukascopy tree with the

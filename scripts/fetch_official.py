@@ -175,7 +175,7 @@ def histdata_pairs(pairs: list[str]) -> None:
         dest.mkdir(parents=True, exist_ok=True)
         parts = []
         for y in PAIR_YEARS:
-            zips = sorted(dest.glob(f"*{pair.upper()}*{y}*.zip"))
+            zips = sorted(z for z in dest.glob(f"*{pair.upper()}*{y}*.zip") if not z.name.startswith("._"))
             if not zips:
                 try:
                     dl(year=str(y), pair=pair, platform=P.META_TRADER, time_frame=TF.ONE_MINUTE,
@@ -183,7 +183,7 @@ def histdata_pairs(pairs: list[str]) -> None:
                 except Exception as e:  # noqa: BLE001
                     print(f"  FAIL {y}: {e}")
                     continue
-                zips = sorted(dest.glob(f"*{pair.upper()}*{y}*.zip"))
+                zips = sorted(z for z in dest.glob(f"*{pair.upper()}*{y}*.zip") if not z.name.startswith("._"))
             for z in zips:
                 with zipfile.ZipFile(z) as zf:
                     for name in zf.namelist():
