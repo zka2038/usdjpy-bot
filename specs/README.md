@@ -21,7 +21,7 @@ hypothesis do not start their own spec count.
 | 007 | [No-news 1-min shock fade](007-no-news-shock-fade.md) | Tier 1 #2 | 15–60 min | Y on EURUSD/GBPUSD/AUDUSD (fixed-time exclusions) | **rejected on USD pairs 2026-12-17** (0/3; H=60 net −1.6 to −2.5 bp, gross ≈ −0.3, placebo-like); USDJPY not proposed |
 | 008 | [US release post-jump continuation](008-us-release-post-jump-continuation.md) | Tier 1 #3 | Hours – 1 day | N (release calendar) | idea |
 | 009 | [BoJ statement → press-conference reversal](009-boj-statement-press-conference-reversal.md) | Tier 1 #4 | Hours | partial (rate-check dates) | idea |
-| 010 | [Round-number fade / breakout vs placebo](010-round-number-fade-breakout.md) | Tier 1 #5 | 30–120 min | Y (loader needs high/low) | idea |
+| 010 | [Round-number fade / breakout vs placebo](010-round-number-fade-breakout.md) | Tier 1 #5 | 30–120 min | Y (loader needs high/low) | **rejected 2026-12-17** on EURUSD/GBPUSD/AUDUSD (bt2; every rule loses 3-5 bp net); USDJPY not proposed |
 | 011 | [Treasury auction cycle](011-treasury-auction-cycle.md) | Tier 1 #6 | Hours | N (auction calendar) | idea |
 | 012 | [Equity-shock haven short](012-equity-shock-haven-short.md) | Tier 1 #7 | 1–3 days | partial (SP500 scriptable) | idea |
 | 013 | [COT leveraged-fund extreme + turn](013-cot-extreme-turn.md) | Tier 1 #8 | 4 weeks | Y | idea |
@@ -264,3 +264,4 @@ pass by chance, and Bonferroni (0.05/35) implies t ≈ 3.2. The compromise used 
 | 2026-12-17 | 020 | legs E, P | same | ~2,480 each | −1.2 to −2.6 bp | all < −3 | reject (cannot rescue) |
 | 2026-12-17 | 021 | home session | NZDUSD / USDCAD / USDCHF 2015-2024 | ~2,500 each | −4.23 / −1.90 / −1.65 bp | −6.79 / −2.50 / −1.77 | reject |
 | 2026-12-17 | 022 | exit A, with the gap, pooled | three pairs 2015-2024 | 139 | −1.27 bp | −0.61 (clustered) | reject |
+| 2026-12-17 | 010 | fade/breakout at 00 and 50 levels, 4 rules | EURUSD / GBPUSD / AUDUSD HistData 2015-2024 | 1,992-5,925 each | −3.2 to −4.8 bp net | 2 of 12 pair-rules clear the stat bars, both lose net | reject |

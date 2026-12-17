@@ -36,9 +36,15 @@ pre-registered on them before any data was opened, then run:
 | 021 local-hours depreciation | **rejected**, 0/3; pooled −2.6 bp; holiday diagnostic uninformative | spec 021 *Results* |
 | 022 gap continuation | **rejected**, pooled −1.3 bp t −0.61 (MDE 6.5): 006's exit-A pattern did not replicate | spec 022 *Results* |
 
+**Evening (second backtest thread, bt2):** spec 010 (round-number fade/breakout) **rejected** on
+EURUSD/GBPUSD/AUDUSD: every rule loses 3-5 bp a trade net; the two pair-rules that clear the
+statistical bars (GBP and AUD 50-level breakouts) lose net and fail 2022+. USDJPY not proposed.
+Spec 030 (FOMC-day dollar short) is pre-registered with its harness and runner, not run; it would be
+the fourth spec on all six USD pairs.
+
 ## 3. Trial ledger
 - USDJPY 2007-2024: **unchanged at N = 5**. Neither pre-declared rule triggered a USDJPY run.
-- EURUSD, GBPUSD, AUDUSD 2007-2024: **N = 2 each** (006, 007).
+- EURUSD, GBPUSD, AUDUSD 2007-2024: **N = 3 each** (006, 007, 010).
 - NZDUSD, USDCAD, USDCHF 2007-2024: **N = 3 each** (020, 021, 022).
 
 ## 4. New ideas (specs, status idea, not run)
