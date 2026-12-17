@@ -1,6 +1,6 @@
 # Spec 007: No-news 1-minute shock fade
 
-**Author:** Haru · **Date:** 2026-11-24 · **Status:** pre-registered on EURUSD, GBPUSD, AUDUSD (amendment 2026-12-17); USDJPY not run
+**Author:** Haru · **Date:** 2026-11-24 · **Status:** rejected on EURUSD, GBPUSD, AUDUSD (2026-12-17); USDJPY not run
 
 ## Hypothesis
 A very large 1-minute move with no scheduled news is usually a liquidity event, not information: a
@@ -173,4 +173,33 @@ harness must, before reading any real result, recover a planted post-shock rever
 minute bars and must not pass a synthetic null (`CLAUDE.md`, *Validate the harness*).
 
 ## Results
-_Pending._
+
+### 2026-12-17: USD-pair run (amendment 2026-12-17, as pre-registered) — **REJECTED on all three; USDJPY not proposed**
+
+`python scripts/007_shock_fade.py` (HistData bid, `fix_dst=True` per `docs/DATA.md`); outputs
+`results/007_usd_pairs_results.json`, `results/007_<pair>_trades_H<h>.csv`. Primary H = 60, 2015-2024,
+net bp per trade, t clustered by UTC trade date.
+
+| | Tradeable shocks | Trades (H=60) | Gross | Net Base | t (day) | Net PESS | 2015-19 / 2020-24 | Stopped | Placebo gross | Shock − placebo (t day) | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| EURUSD | 151,288 | 49,423 | −0.28 | −1.75 | −46.5 | <0 | −1.79 / −1.72 | 64% | −0.24 | −0.04 (+1.94) | reject (1, 3, 4) |
+| GBPUSD | 184,838 | 54,856 | −0.32 | −1.63 | −40.7 | <0 | −1.57 / −1.70 | 65% | −0.30 | −0.02 (+2.51) | reject (1, 3) |
+| AUDUSD | 159,082 | 52,742 | −0.45 | −2.52 | −50.0 | <0 | −2.45 / −2.61 | 65% | −0.38 | −0.07 (+1.49) | reject (1, 3, 4) |
+| Pooled | | 157,021 | | −1.97 | −78.5 | | | | | | reported only |
+
+H = 15 and 30 are negative on every pair as well (net −1.4 to −2.6 bp, gross −0.1 to −0.3 bp). The
+break-even spread is negative everywhere (−0.6 to −1.1 pips): there is no gross reversal to pay any
+spread. MDE at the t = 3 bar is 0.14-0.18 bp per trade, so this is a **well-powered null**: a gross
+reversal of even 0.2 bp a trade would have been seen. The placebo difference is within ±0.07 bp (its
+day-clustered t differs in sign from the naive t because day means weight quiet days equally; neither
+is a reversal).
+
+**Reading.** As specified (5 x the median |r| of the cell over 84 days, on HistData bid), the rule
+fires on about 6% of minutes, roughly 15,000-18,000 shocks a year a pair, so it is a test of fading
+any unusually large minute, not only rare cascades; the trades after them behave like trades after
+ordinary minutes (the placebo). Larger thresholds were not tested and are not a free re-run: a
+different k would be a new spec on these samples (trial 3).
+
+**Decision (pre-declared):** 0 of 3 pairs pass, so 007 is rejected on USD pairs and a USDJPY run is
+**not** proposed. Trial ledger: second spec on each of EURUSD, GBPUSD, AUDUSD 2007-2024; nothing spent
+on USDJPY.
