@@ -108,8 +108,8 @@ two). Main test **2015-01-01 -> 2024-12-31**; nothing earlier decides anything.
 - Entry against the shock at the close of the next bar (the bar one minute after the shock bar; if it
   is missing, no trade). Bid prices throughout; the spread is charged explicitly (below).
 - Stop 1.5 x |shock size| from the entry price, shock size = |exp(r) - 1| x entry price. Checked on
-  bid high (shorts) / low (longs) from the first bar after entry. A bar that opens through the stop
-  fills at its open; otherwise at the stop. If the stop and the time exit fall in the same bar, the
+  bid high (shorts) / low (longs) from the first bar after entry. The stop fills at the worst of the
+  stop level, the bar's open and the bar's close *(corrected 2026-12-17 before any data; see below)*. If the stop and the time exit fall in the same bar, the
   stop is taken.
 - Time exit at the close of the last bar labelled at or before entry + H minutes, H = 15, 30, 60; if
   that bar is more than 5 min older than the target, the trade is dropped and counted.
@@ -158,6 +158,15 @@ by |net| removed.
 **Across pairs:** pooled, day-clustered across pairs, reported only. **What happens next (decided
 now):** a USDJPY run of 007 is **proposed to Haru**, never run without Haru's approval, only if at least
 two of the three pairs pass; otherwise 007 is rejected on USD pairs and USDJPY keeps its trial.
+
+**Correction 2026-12-17, before any 007 statistic or real-data run (harness validation found it).**
+The fill rule first written here ("a bar that opens through the stop fills at its open, otherwise at
+the stop") is biased in favour of the strategy when price jumps through the stop inside one bar: the
+synthetic null with discrete 1-minute jumps returned gross day-clustered t +5.5 from that rule alone,
+because a jump against the position was filled at the stop while a jump in its favour was kept. A
+1-minute shock is exactly such a jump. The stop now fills at the **worst of the stop level, the bar's
+open and the bar's close**, which on the same null returns no edge. This changes no threshold,
+parameter or criterion and was made on synthetic data only.
 
 **Code:** `src/usdjpy/shock_fade.py`, `scripts/007_shock_fade.py`, `tests/test_shock_fade.py`. The
 harness must, before reading any real result, recover a planted post-shock reversal on synthetic
