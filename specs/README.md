@@ -31,6 +31,9 @@ hypothesis do not start their own spec count.
 | 017 | [Risk overlays (judged on drawdown)](017-risk-overlays.md) | Overlay | Daily / weekly | partial (HAR model, release calendar) | idea |
 | 018 | [Expected-null calendar battery](018-expected-null-battery.md) | Tier 0d | Mixed | Y | idea; not to be run on USDJPY 2007–2024 (triage) |
 | 019 | [Yen-leg / dollar-leg split of the Gotobi-morning move](019-yen-dollar-split.md) | bzk | — (no trade) | N (six HistData pairs; fetch after the Dukascopy fetch completes) | idea, declared 2026-11-27; replaces the JPY-cross replication study |
+| 020 | [Benchmark-fix V-reversal](020-fixing-v-reversal.md) | Claude 2026-12-17 (Krohn-Mueller-Whelan JF 2024) | 1 h around London/ECB fixes | N (fresh-pair HistData) | idea; proposed on fresh USD pairs |
+| 021 | [Local-trading-hours depreciation](021-local-hours-depreciation.md) | Claude 2026-12-17 (Breedon-Ranaldo JMCB 2013) | one session | N (fresh-pair HistData) | idea; also a rival explanation for 004 |
+| 022 | [Weekend-gap continuation (Asian session)](022-weekend-gap-continuation.md) | Claude 2026-12-17 (from 006's exit A, observation only) | Mon intraday | N (unseen sample) | idea; must not use 006's 2015-24 data |
 
 "Partial/N" items and how to fill them are listed in each spec's *Data needed* section.
 
