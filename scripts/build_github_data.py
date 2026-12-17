@@ -12,6 +12,7 @@ import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import tempfile
 import urllib.request
 import zipfile
@@ -20,7 +21,10 @@ import numpy as np
 import pandas as pd
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-D = ROOT / "data"
+sys.path.insert(0, str(ROOT / "src"))
+from usdjpy.config import DATA_DIR  # noqa: E402  (USDJPY_DATA_DIR in .env, else data/)
+
+D = DATA_DIR
 RAW = "https://raw.githubusercontent.com"
 GH = "https://github.com"
 

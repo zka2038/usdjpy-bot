@@ -84,6 +84,42 @@ def rate_path_signal(spread: pd.Series, fx_vol: pd.Series, n: int = 5,
     return expanding_z(scaled, min_obs=min_obs).rename(f"signal_n{n}")
 
 
+def fixed_notional_signal(spread: pd.Series, n: int = 5, min_obs: int = 252) -> pd.Series:
+    """The n-day spread change z-scored WITHOUT the vol scaling of `rate_path_signal`.
+
+    This is the SIZING regressor: regress the raw (unstandardised) forward return on it and
+    `implied_sharpe(rho, h)` is the Sharpe of a fixed-notional position proportional to the
+    signal. Spec 003's first "raw" column regressed raw returns on the vol-scaled signal,
+    which is neither the test nor this (fixed 2026-11-27).
+    """
+    return expanding_z(spread.diff(n), min_obs=min_obs).rename(f"signal_fn_n{n}")
+
+
+def daily_last(s: pd.Series) -> pd.DataFrame:
+    """Last non-null value of each UTC day, with the time that value was printed.
+
+    Returns columns `px` and `close_hours` (hours after 00:00 UTC of the label day at which
+    the last bar sits; ~23.98 on a complete day). `resample("1D").last()` alone hides how
+    early the "close" is on a gappy day (CLAUDE.md timestamp trap 9).
+    """
+    s = s.dropna()
+    t = pd.Series(s.index, index=s.index)
+    px = s.resample("1D").last()
+    tl = t.resample("1D").last()
+    out = pd.DataFrame({"px": px, "close_hours": (tl - tl.index).dt.total_seconds() / 3600})
+    return out.dropna(subset=["px"])
+
+
+def stale_close(close_hours: pd.Series, weekday_min: float = 23.0,
+                friday_min: float = 19.0) -> pd.Series:
+    """True where a daily close bar printed before the declared time: Mon-Thu before
+    `weekday_min` hours UTC, Friday before `friday_min` (the week ends ~21:00-22:00 UTC).
+    Weekend labels are never flagged. Spec 003 reports these; it does not drop them."""
+    dow = close_hours.index.day_of_week
+    return pd.Series(((dow < 4) & (close_hours < weekday_min)) | ((dow == 4) & (close_hours < friday_min)),
+                     index=close_hours.index, name="stale_close")
+
+
 def forward_return(px: pd.Series, h: int, vol: pd.Series | None = None) -> pd.Series:
     """h-period forward log return, optionally divided by conditional vol at t."""
     fwd = np.log(px.shift(-h) / px)
@@ -93,15 +129,22 @@ def forward_return(px: pd.Series, h: int, vol: pd.Series | None = None) -> pd.Se
 
 
 def predictive_regression(x: pd.Series, y: pd.Series, h: int,
-                          non_overlapping: bool = True) -> dict:
+                          non_overlapping: bool = True, phase: int = 0) -> dict:
     """Regress y on x with White HC0 errors. Returns rho, both t-stats, and the ratio.
 
     non_overlapping: take every h-th observation, so blocks do not share data. More
     conservative than Newey-West on overlapping windows and needs no bandwidth choice.
+
+    phase: the row the every-h-th selection starts at (0 <= phase < h). The default 0 is
+    the declared test. Other values are a fragility diagnostic only: on spec 003 t_hc moved
+    by up to ~2 units across phases at h > 1 (spec 003 *Follow-ups 2026-11-27*), and picking
+    the phase after seeing results would be a search.
     """
+    if not 0 <= phase < max(h, 1):
+        raise ValueError(f"phase must be in [0, {h}), got {phase}")
     df = pd.concat([x.rename("x"), y.rename("y")], axis=1).dropna()
     if non_overlapping and h > 1:
-        df = df.iloc[::h]
+        df = df.iloc[phase::h]
     if len(df) < 50:
         return {"n": len(df), "rho": np.nan, "t_hc": np.nan, "t_naive": np.nan,
                 "se_ratio": np.nan, "beta": np.nan}
