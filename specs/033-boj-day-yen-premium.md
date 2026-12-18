@@ -114,9 +114,12 @@ equal. Three variants.
    with JPY pip 0.01): Base 1.0-pip spread + 0.1 pip slippage a side + 0.2 bp commission a side,
    PESSIMISTIC 3.0 / 0.3. For USDJPY this is about 1.8 pips a round trip against `CostModel`'s ~1.2,
    so it is the more conservative of the two; one table keeps the basket's legs comparable.
-   Financing 2.0% / 2.5% a year for each 17:00 New York roll crossed (A, B: one; C: none, see 4).
-4. **C's window crosses no roll:** entry 16:50 ET on T−1 (US date), exit 11:00 JST on T = 22:00 / 21:00
-   ET on T−1. Charged no financing; counted automatically.
+   Financing 2.0% / 2.5% a year for each 17:00 New York roll crossed (see 4).
+4. **Financing is charged per 17:00 New York roll actually crossed**, counted from the timestamps
+   (`fomc_basket._nights`). A, B and C all cross the roll ten minutes after entry, so C pays it too
+   (corrected before data: an earlier draft of this note said C crossed none). When the previous US
+   business day is a Friday or before a US holiday the window crosses three or more rolls, and each is
+   charged, as IBKR does; the ideas draft's "one roll" is the usual case, not a cap.
 5. **US business day before T:** the latest US business day (`USFederalHolidayCalendar`) whose date
    is before T's JST date. Control days: every Japanese business day (`calendars.jp_business_days`)
    2007-2024 not within T−1..T+1 (JP business days) of any BoJ decision, scheduled or not, and not an
