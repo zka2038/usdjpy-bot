@@ -48,7 +48,7 @@ and matching takes its B-vs-C t from 3.28 to 1.91.
 **The trial count is a shared, depletable resource.** Every hypothesis run on
 USDJPY 2007-2024 raises `stats.expected_max_sharpe` for *every* result on that
 sample, retroactively. **Count specs, not legs or variants** (user decision,
-2026-11-25; revisit if specs converge): **six** have been run (spec 019 was the sixth, 2026-12-18). On DST-corrected bars,
+2026-11-25; revisit if specs converge): **seven** have been run (019 the sixth, 033 the seventh, both 2026-12-18). On DST-corrected bars,
 with the trade series' own skew and Pearson kurtosis (`scripts/004_deflated_sharpe.py`),
 spec 004 passes the Deflated Sharpe hurdle of 0.95 at N=5 on both legs (prefix
 0.990, per-trade SR 0.1168, n=881; postfix 0.981, SR 0.1087, n=947), up to **N=17

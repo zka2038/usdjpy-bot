@@ -1,6 +1,6 @@
 # Spec 033: BoJ-day yen depreciation (monetary-policy-uncertainty premium)
 
-**Author:** Claude (for Haru), strategy-ideas thread · **Date:** 2026-12-18 · **Status:** pre-registered 2026-12-18
+**Author:** Claude (for Haru), strategy-ideas thread · **Date:** 2026-12-18 · **Status:** **REJECTED** 2026-12-18 (all three variants); USDJPY N 6 → 7. Pre-registered 2026-12-18
 (backtest thread; amendment below, before any price was read). It supersedes item N3 of spec 018, which must then not be run
 separately: the same test cannot be counted twice. Runs under Haru's standing OK (2026-12-18
 18:09 UTC), which covers USDJPY trials.
@@ -126,4 +126,29 @@ equal. Three variants.
    MOF day or the day after.
 
 ## Results
-_Pending._
+
+### 2026-12-18 — **REJECTED, all three variants**
+
+`python scripts/033_boj_day.py`; `results/033_events_base.csv`, `results/033_results.json`. 196 scheduled
+BoJ decisions 2007-2024 (MOF days and the day after excluded), 3,702-3,767 control days. Net bp
+per event; positive = weaker yen.
+
+| Variant | n | Gross | Net Base (t) | Net PESS | BoJ − matched control (t) | 2007-15 / 2016-24 | 2011-24 | MDE | DSR @7 |
+|---|---|---|---|---|---|---|---|---|---|
+| **A** basket, NY close to NY close | 196 | −3.58 | −5.64 (−0.82) | −7.89 | −3.06 (−0.44), SE 6.98 | −6.28 / −4.53 | −5.71 | 19.4 | 0.01 |
+| B USDJPY alone | 141 | −8.89 | −11.04 (−1.38) | −13.45 | −10.02 (−1.25) | −13.41 / −8.50 | −7.60 | 22.4 | 0.00 |
+| C basket, to 11:00 JST | 196 | −2.42 | −4.49 (−1.90) | −6.73 | −0.45 (−0.19) | −6.50 / −0.96 | −1.70 | 6.6 | 0.00 |
+
+Every criterion fails on every variant. The sign is the opposite of the paper's (yen slightly
+**stronger** on BoJ days). Power came in below plan: per-event sd 97 bp, not 70, so MDE 19 bp
+rather than 14. But the paper's +17.4 bp sits 3.0 SE above the measured BoJ-minus-control
+difference of −3.1 bp (SE 7.0), so **the published effect is rejected for 2007-2024**, not merely
+undetected. Pre-statement (C), the BoJ day is indistinguishable from control (−0.45 bp, MDE 6.6).
+
+Coverage: 136 events have all four legs, 49 three, 8 two, 3 one. USDJPY (`combined`) has no bar
+within 5 minutes of 16:50 ET on 55 events, 52 of them in the Dukascopy years 2007-2014 (16:50 ET is
+the thin minute before the roll), so B has 141 events. A missing leg drops out of that event, as
+declared.
+
+**USDJPY count 6 → 7.** At N = 7 spec 004 still clears its Deflated Sharpe hurdle on both legs
+(limits N = 17 prefix, 10 without 2011-03-18, 11 postfix). Spec 018 N3 is superseded and must not run.

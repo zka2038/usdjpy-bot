@@ -49,9 +49,11 @@ Point estimates say the prefix move is dollar-side, not Gotobi-yen-side, but not
 Same day, bt2: spec 008 (US release continuation) **rejected** on EURUSD/GBPUSD, an uninformative null
 (MDE 14-30 bp). Its Step 0 failed as pre-registered and was replaced by a dated amendment (75bbb38)
 before any return was computed: the opposite choice from spec 030, which Haru dropped in the same spot.
+Then spec 033 (BoJ-day yen premium, Mueller et al. 2017): **rejected**, all three variants; BoJ minus
+weekday-matched control −3.1 bp (t −0.44), so the paper's +17 bp is excluded at ~3 SE for 2007-2024.
 
 ## 3. Trial ledger
-- USDJPY 2007-2024: **N = 6** since spec 019 Stage 2 (2026-12-18, Haru's standing OK). Spec 004 still clears its DSR hurdle at 6.
+- USDJPY 2007-2024: **N = 7** (019 and 033, 2026-12-18, Haru's standing OK). Spec 004 still clears its DSR hurdle at 7 (limits 17 / 10 / 11).
 - EURUSD, GBPUSD 2007-2024: **N = 4 each** (006, 007, 010, 008); AUDUSD **N = 3** (006, 007, 010).
 - NZDUSD, USDCAD, USDCHF 2007-2024: **N = 3 each** (020, 021, 022).
 
