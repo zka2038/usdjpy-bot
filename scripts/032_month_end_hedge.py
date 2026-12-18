@@ -106,7 +106,9 @@ def run():
               .set_index("date")["close"] for c, t in TICKERS.items()}
     E = meh.equity_signal(closes, sched)
     bars = {c: load_bars(c) for c in meh.PAIRS}
-    d0 = sched.loc[sched["k"] == 0, "day"]
+    # coverage over every month-end of each calendar year (2008 included in full), as Amendment 1's
+    # table was computed; the panel itself starts 2008-12
+    d0 = meh.schedule(dt.date(2008, 1, 1), END).query("k == 0")["day"]
     cov = pd.DataFrame({c: meh.coverage(bars[c], d0) for c in meh.PAIRS})
     drop = {c: set(int(y) for y in cov.index[cov[c] < COVERAGE_MIN]) for c in meh.PAIRS}
     print("coverage\n", cov.round(3).to_string(), "\ndropped pair-years", {c: sorted(v) for c, v in drop.items() if v})

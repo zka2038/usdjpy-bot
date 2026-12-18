@@ -233,4 +233,77 @@ b = −0.0142 (the paper's slope) on a 193 × 9 panel with a common USD factor m
 t ≤ −2. The null t ≤ −2 rate over many panels must sit within binomial error of nominal (≈ 2.3%).
 
 ## Results
-_Pending._
+
+**Run 2026-12-18, bt2 thread**, `scripts/032_month_end_hedge.py run` at the commit that adds this
+section. Data and rules as committed before any return was read: final text + Amendment 1 at
+a90b562, harness at 1b1a97b. Output in `results/032_results.json` and `032_run.log` (git-ignored).
+**Verdict: the flow is real, but not tradeable at retail cost.** Criteria 1-3 pass and 4-5 fail,
+which is the case the spec names "real, not tradeable at retail cost".
+
+**Harness gate (synthetic, before real data).** 1,000 null panels of 193 months × 9 currencies, in two
+designs: Gaussian, and Student-t(4) with month-level volatility regimes. Share of slope t ≤ −2:
+2.5% / 2.1% (nominal 2.3%), with sd(t) 1.01 / 1.00. Placebo-difference t ≤ −2: 2.5% / 1.9%. Rule A
+gross t ≥ 2: 3.1% / 2.4%. The paper's slope of −0.0142, planted, is recovered at a mean of
+−0.0142, and t ≤ −2 in 100% of 200 panels. At half that slope, t ≤ −2 in 100% / 98%. (Harness
+recovery is not power. The sample's own MDE is below.)
+
+**Sample.** 180 trade-day cross-sections, 2008-12 to 2024-12. The coverage rule removes all of
+2023, as declared, and 2020-11-30, which has no bars in any file. 179 months have all 9 currencies,
+and 2008-12 has 7 (NOK and SEK out, as declared). The 5-business-day staleness rule dropped no
+equity close. Implementation note, disclosed: the first run measured each year's coverage only over
+the panel's own month-ends. For 2008 that is December alone, which dropped NZD 2008 (0.88) and kept
+NOK/SEK. Amendment 1's table and its declared consequences use all twelve 2008 month-ends (NZD 0.96
+kept; NOK/SEK 0.33 dropped), so the runner was aligned to the amendment and rerun. The difference
+is one cross-section. The first run gave b −0.0115 (t −3.66) and rule A Base +1.23 bp (t +1.62),
+with the same verdict on every criterion.
+
+**Panel slope (R on E, both demeaned, clustered by month; MDE = 2.8 × SE):**
+
+| Slice | b | SE | t | Months | MDE |
+|---|---|---|---|---|---|
+| 2008-12 to 2024-12 | **−0.0108** | 0.0029 | **−3.70** | 180 | 0.0082 |
+| 2008-12 to 2015 | −0.0111 | 0.0043 | −2.58 | 85 | 0.0121 |
+| 2016-2024 | −0.0105 | 0.0039 | −2.65 | 95 | 0.0111 |
+| 2013-2024 (post-paper) | **−0.0137** | 0.0036 | **−3.78** | 131 | 0.0102 |
+
+10% of relative equity outperformance is followed by about 11 bp of relative currency weakness from
+15:00 to 16:00 London on the last UK business day. That is close to Melvin & Prins's −0.0142, and
+the post-paper slice is as strong as the paper.
+
+**Placebo.** The slope on each of the five UK business days before the last is −0.0033, −0.0005,
++0.0042, +0.0002 and +0.0010 (k = 1..5). Pooled placebo b is +0.0003; the mean of the five is
++0.0003. Trade day minus pooled placebo: δ = −0.0111, t −3.39. The effect is specific to month-end.
+
+**Trading rules (monthly, bp per USD 100k leg unit, n = 180; DSR at N = 5, with N = 4 in brackets):**
+
+| Rule | Gross | t | Base net | t | DSR | MDE | PESS net | t | Annual SR (PESS) | Cost Base / PESS |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A (rank, exit 16:00) | +3.02 | +4.32 | +1.10 | +1.57 | 0.65 (0.70) | 1.97 | −2.02 | −2.84 | −0.73 | 1.92 / 5.03 |
+| B (rank, exit 15:57) | +1.36 | +2.44 | −0.55 | −0.99 | 0.02 (0.02) | 1.57 | −3.67 | −6.44 | −1.66 | 1.92 / 5.03 |
+| C (linear, exit 16:00) | +2.61 | +3.72 | +0.67 | +0.94 | 0.40 (0.45) | 1.99 | −2.49 | −3.44 | −0.89 | 1.94 / 5.10 |
+
+By half, rule A Base net is +1.34 (t +1.27) in 2008-12 to 2015 and +0.88 (t +0.94) in 2016-2024;
+PESS is −2.01 / −2.02. Rule A's Base annual Sharpe is 0.40 (skew +1.07, Pearson kurtosis 6.4).
+Exiting at 15:57 rather than 16:00 halves the gross (3.02 → 1.36). So about half the move lands
+inside the post-2015 five-minute fix window, where a retail order cannot get the fix price.
+
+**Kill criteria:**
+1. b < 0 with t ≤ −2 over 2008-12 to 2024-12: **pass** (−0.0108, t −3.70).
+2. Trade-day slope more negative than placebo, difference t ≥ 2: **pass** (δ −0.0111, t −3.39).
+3. b < 0 in both halves, and t ≤ −2 on 2013-2024: **pass** (−0.0111 / −0.0105; −0.0137 at t −3.78).
+4. A, B or C net > 0 under Base and PESS with t ≥ 2: **fail**. The best Base result is A at t +1.57,
+   and every rule loses under PESS (t −2.8 to −6.4).
+5. DSR ≥ 0.95: **fail** (best 0.65 at N = 5, 0.70 at N = 4).
+Tradeability (annual SR ≥ 0.5 under PESS): **fail** (A −0.73).
+
+**Reading.** This is the first result in the repo that clears both its own bars and a placebo: a
+conditional, month-end-specific, signed effect, stable across halves and post-paper. Gross, it is
+about 3 bp per leg a month, against about 1.9 bp of Base cost and about 5 bp under PESS. It is
+**real, not tradeable at retail cost** in this form. The cost that kills it is the per-leg spread on
+six legs. NOK and SEK are picked about as often as the others but carry about 40% of rule A's Base
+cost (attribution at typical prices, not the run's own). Any follow-up is a new spec with its own trial, for
+example fewer, cheaper legs, or an entry earlier than 15:00. Tuning on this result is ruled out. As
+the spec says, no USDJPY follow-up is implied (the paper's JPY term was insignificant).
+
+**Trials spent:** EURUSD and GBPUSD 4 → 5; AUDUSD, NZDUSD, USDCAD and USDCHF 3 → 4; USDNOK and
+USDSEK 0 → 1. USDJPY is untouched.
