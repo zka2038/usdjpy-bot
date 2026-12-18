@@ -41,7 +41,9 @@ times the cost.
 ## Rules (exact, no discretion)
 - **Currencies (9):** USD, EUR, GBP, CAD, AUD, NZD, CHF, NOK, SEK, traded through eight USD pairs:
   EURUSD, GBPUSD, AUDUSD, NZDUSD, USDCAD, USDCHF, USDNOK, USDSEK. No JPY.
-- **Days:** last UK business day of each month, 2007-01 to 2024-12 (216 months; holdout excluded).
+- **Days:** last UK business day of each month, **2008-01 to 2024-12** (204 months; holdout excluded).
+  The panel starts in 2008 because HistData has no 2007 for USDNOK/USDSEK (data-thread scouting,
+  2026-12-18, before any data was fetched).
 - **Signal E_i:** log total return of country i's broad equity index in local currency, from the last
   close of the previous month to the close of the second-to-last UK business day, **minus the mean
   over the nine countries**. Every input is a close published before 15:00 London on the trading day,
@@ -65,9 +67,11 @@ times the cost.
   set before data. No night is held, so there is no financing.
 
 ## Data needed
-- **HistData M1 bid for USDNOK and USDSEK, 2007-2024** (new fetch; Haru's go-ahead). The other six
-  pairs are on the SSD.
-- **Daily equity index closes for nine countries, 2006-12 to 2024-12** (the data thread). The paper
+- **HistData M1 bid for USDNOK and USDSEK, 2008-2024** (HistData starts in 2008; new fetch, Haru's
+  go-ahead). The other six pairs are on the SSD. Before any return is read, apply `fix_dst=True` (trap 8)
+  and check minute coverage per year at 15:00-16:00 London. A pair-year with less than 90% of those
+  minutes on its month-end days is dropped for that year, and the drop is declared.
+- **Daily equity index closes for nine countries, 2007-12 to 2024-12** (the data thread). The paper
   used Datastream Total Market indices, which are paid. Free candidates, to be checked for history
   length and gaps: S&P 500, Euro Stoxx 50 or DAX, FTSE 100, S&P/TSX, S&P/ASX 200, NZX 50, SMI, OBX or
   OSEBX, OMXS30. Price indices are acceptable: dividends add about 0.2% a month, which is common to all
@@ -80,9 +84,9 @@ signed return, so whether it counted is the backtesting thread's call. If it did
 to 5.)
 
 ## Power (planning; recompute from the sample's own SE before reading the slope)
-At the paper's R² of 0.03, a panel of 216 months × 9 currencies, discounted to about 8 effective
+At the paper's R² of 0.03, a panel of 204 months × 9 currencies, discounted to about 8 effective
 observations a month for the cross-sectional correlation, gives an expected t of about
-√(1,728 × 0.03) ≈ 7. At half the paper's slope, about 3.6. The 2013-2024 post-paper slice (144
+√(1,632 × 0.03) ≈ 7. At half the paper's slope, about 3.6. The 2013-2024 post-paper slice (144
 months) gives about 5.8 at full size and 2.9 at half. **A null here is informative**, unlike 030's.
 Trading rule A, as a planning figure only: a top-minus-bottom spread in E of about 7% predicts about
 10 bp per long-short pair of legs, about 5 bp per leg, against a Base round trip of about 1.5 bp per
@@ -90,9 +94,9 @@ leg.
 
 ## Kill criteria (decided BEFORE testing)
 The spec passes only if all of these hold:
-1. Panel slope b < 0, with clustered t ≤ −2, over 2007-2024.
+1. Panel slope b < 0, with clustered t ≤ −2, over 2008-2024.
 2. b is more negative than the mean placebo-day slope (difference t ≥ 2).
-3. b < 0 in both 2007-2015 and 2016-2024, **and** b < 0 with t ≤ −2 on 2013-2024 (post-paper).
+3. b < 0 in both 2008-2015 and 2016-2024, **and** b < 0 with t ≤ −2 on 2013-2024 (post-paper).
 4. Rule A (or B or C) mean net > 0 under Base **and** under `PESSIMISTIC`, with t ≥ 2 on the monthly
    portfolio returns.
 5. `stats.deflated_sharpe` ≥ 0.95 on the monthly portfolio returns at N = 4 (or 5; see *Sample*).
