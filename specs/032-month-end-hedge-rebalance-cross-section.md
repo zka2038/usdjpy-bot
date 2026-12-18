@@ -112,5 +112,98 @@ USDJPY run spends spec 004's sample (Haru's decision).
 None tuned. The window and signal dates are the paper's. Three legs a side and the 15:57 exit are
 fixed here. Three variants (A, B, C).
 
+## Amendment 1 (bt2 thread, 2026-12-18, before any FX price was read)
+
+Written after fetching the data and checking clocks and minute coverage, which read **bar timestamps
+only**. No FX price, return or signal-return pairing has been looked at.
+
+**FX data.** HistData M1 bid for USDNOK and USDSEK fetched with `fetch_official.py --no-official
+--histdata-pairs usdnok,usdsek`: 5,929,056 / 5,953,435 bars. Both **start 2008-08-31 21:00 UTC**,
+not 2008-01 (HistData's 2008 file starts in September; 2007 does not exist). Other six pairs as in
+`docs/DATA.md`.
+
+**Trap 8 / `fix_dst`.** `weekend_gap.clock_verdict` on the raw stamps: 17 / 18 of the 21 2019+
+US/EU-mismatch-window Sunday reopens at 20:00 UTC (USDNOK / USDSEK); after
+`datasets.fix_histdata_dst` 0 at 20:00 and 17 / 18 at 21:00. Outside the windows 95.0% / 95.5% of
+reopens land on the expected hour. **Decision: `fix_dst=True` for all eight pairs.**
+
+**Equity source (one index per country).** Yahoo Finance daily closes via yfinance 1.9.0
+(`auto_adjust=False`, price index, the `close` column), fetched by the data thread on 2026-12-18 into
+`equity_indices/` on the SSD with a `manifest.json`; read-only here. SHA-256 of each file used is
+recorded so a later change is detectable:
+
+| Currency | Index | File | First date | SHA-256 (first 12) |
+|---|---|---|---|---|
+| USD | S&P 500 | `^GSPC.csv` | 2007-12-03 | 5d51d7ffe313 |
+| EUR | Euro Stoxx 50 (chosen over DAX: euro-area wide) | `^STOXX50E.csv` | 2007-12-03 | d6bfa4c78ffc |
+| GBP | FTSE 100 | `^FTSE.csv` | 2007-12-03 | 5c13efd9d1ee |
+| CAD | S&P/TSX Composite | `^GSPTSE.csv` | 2007-12-03 | 739ae4df5073 |
+| AUD | S&P/ASX 200 | `^AXJO.csv` | 2007-12-03 | 98ae1e8eb013 |
+| NZD | S&P/NZX 50 | `^NZ50.csv` | 2007-12-03 | bd5b8fa7f48b |
+| CHF | SMI | `^SSMI.csv` | 2007-12-03 | 43c970cf8a30 |
+| NOK | OBX (OSEBX starts 2013) | `OBX.OL.csv` | 2007-12-03 | 3dacd723c074 |
+| SEK | OMXS30 (OMXSPI starts 2013) | `^OMX.csv` | **2008-11-20** | 902e47bccf28 |
+
+No gap over 5 business days in any file (manifest). Each close is taken as the last close **on or
+before** the calendar date. **Staleness rule:** a country-day is dropped if either endpoint close is
+more than 5 calendar days older than its target date. On the 204 signal-end dates this drops NZD
+once (2012-11-29) and SEK for every month before 2008-12 (no OMXS30 yet).
+
+**Days.** UK calendar = `holidays.country_holidays("UK")` (as `calendars.last_business_days`).
+Trade day = last UK business day; signal end = the UK business day before it; signal start = last
+close on or before the previous month's last UK business day. Placebo day k (k = 1..5 UK business
+days before the trade day) uses the same construction shifted: signal end = the UK business day
+before the placebo day, same signal start.
+
+**Prices.** Entry `weekend_gap.price_at(bars, 15:00 London)` (close of the 14:59 bar); exit A/C
+`price_at(16:00)` (the 15:59 bar), exit B `price_at(15:57)`. A missing price (`None`, last bar more
+than 5 min old) drops that currency for that day. R in bp, log, positive = currency strengthens
+against USD (sign flipped for USDCAD, USDCHF, USDNOK, USDSEK). USD's R is 0.
+
+**Coverage rule (as in *Data needed*, applied as written).** Share of 15:00-16:00 London minutes
+present on the 12 last-UK-business-days of each year, per pair (timestamps only, fixed clock):
+all pair-years ≥ 0.96 except **2008 USDNOK 0.33, USDSEK 0.33** (data start in September), **2020
+0.917 for every pair** (2020-11-30 has no bar in the window in any file; kept, ≥ 0.90; that day drops out on missing prices), and **2023: EURUSD 0.67,
+AUDUSD 0.75, NZDUSD 0.83, USDCAD 0.83, USDCHF 0.75, USDNOK 0.67, USDSEK 0.83** (the known
+Feb-Jul 2023 HistData gap; GBPUSD 0.917 kept). Those nine pair-years are dropped for every day type
+(trade and placebo). Declared consequence: 2023 has only USD and GBP, so it leaves the panel (rule
+below), and NOK/SEK enter from 2009.
+
+**Panel rule.** A (month, day) cross-section enters the regression and the rules only if at least
+**6 of the 9 currencies, including USD,** have both E and R. E and R are demeaned over the
+currencies present that day. Rules A/B: long the 3 lowest E, short the 3 highest. Rule C:
+w_i = −E_i (demeaned) scaled to Σ|w| = 6.
+
+**Accounting.** Monthly rule return in bp per USD 100k unit of leg: (1/6) Σ s_i R_i (USD's R = 0).
+Cost per month = (1/6) Σ over non-USD legs |s_i| × the pair's round trip in bp
+(`GapCosts.round_trip_bp` at the entry price). USD's leg is the net of the others and pays nothing.
+
+**Costs.** Six old pairs as spec 006's amendment (Base 1.0 / 0.1 / 0.2 bp, PESSIMISTIC
+3.0 / 0.3 / 0.2, pip 0.0001). **USDNOK and USDSEK, set here before data: Base spread 20 pips,
+slippage 2 pips a side, 0.2 bp commission; PESSIMISTIC 60 / 6 / 0.2; pip 0.0001.** At a price of
+about 9-10 that is about 2.5 bp Base and 7 bp PESS round trip, against about 1.3 bp / 3.4 bp for
+EURUSD: the same 3× Base→PESS ratio as the other pairs, with a Scandi spread about twice EURUSD's
+in bp.
+
+**Statistics, fixed here.**
+- Slope: pooled OLS of demeaned R on demeaned E (with intercept), CR1 cluster-robust SE by month.
+- Criterion 2: stacked regression over the trade day and the five placebo days,
+  R = a_day + b_P·E + δ·(trade day × E), clustered by month. δ is the trade-day slope minus the pooled
+  placebo slope (a precision-weighted mean of the five). Passes if δ < 0 with t ≤ −2. The plain mean of
+  the five placebo slopes is reported beside it.
+- Criterion 3 halves: 2008-2015 and 2016-2024 by trade date; post-paper slice 2013-2024.
+- Criteria 4/5 on the monthly rule series. t = mean / (sd/√n), since months do not overlap. DSR:
+  `stats.deflated_sharpe` with the series' own skew and Pearson kurtosis. **N = 5**: after spec 008,
+  EURUSD and GBPUSD stand at 4 and go to 5 with this spec; AUDUSD, NZDUSD, USDCAD, USDCHF 3 → 4;
+  USDNOK, USDSEK 0 → 1. Spec 030 was dropped and not counted. The largest count wins. N = 4 is
+  reported beside it.
+- MDE: `stats.min_detectable_pips` on the monthly series at alpha 0.05, power 0.8 (bp in place of
+  pips). For the slope: 2.80 × clustered SE.
+- Tradeability: annual Sharpe = monthly SR × √12 under PESSIMISTIC.
+
+**Harness gate.** The runner refuses real data until a synthetic test passes. A planted
+b = −0.0142 (the paper's slope) on a 204 × 9 panel with a common USD factor must be recovered with
+t ≤ −2. The null t ≤ −2 rate over many panels must sit within binomial error of nominal (≈ 2.3%).
+
 ## Results
 _Pending._
