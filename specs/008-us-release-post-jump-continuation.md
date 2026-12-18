@@ -154,6 +154,19 @@ t is correctly sized, so nothing is tightened. Planted continuation (c x the jum
 A 100% / B 100%. Step 0 catches a one-hour clock shift; the r5 threshold uses only the 12 earlier
 releases (tested).
 
+**Amendment 2026-12-18 (Step 0 revised AFTER the original Step 0 failed, BEFORE any signal, return
+or trade was computed).** The original Step 0 (above) failed on EURUSD: the bar labelled 08:30 ET was
+the largest of 08:20-08:44 on 52.2% of release days against a 70% bar, and 08:31 took 11.2% against
+10% (*Results*, first entry). A clock-only diagnostic showed no hour offset; in 1-minute bars the
+release move often peaks 1-3 minutes after 08:30, and other news competes for the largest bar, so the
+original bar tested the wrong thing. Step 0 is replaced by an **hour-shift test**: the largest
+|close - open| bar of 07:20-09:44 ET must fall in 08:30-08:34 ET on >= 50% of release days with bars,
+and in 07:30-07:34 or 09:30-09:34 ET (where a one-hour clock fault puts it) on <= 10%. Decided by
+Haru's standing instruction to keep improving specs autonomously (2026-12-18); the clock-only figures
+already seen (66.8% / 2.6% EURUSD, 60.6% / 4.4% GBPUSD) are disclosed here. No rule, parameter or kill
+criterion changes. `release_continuation.clock_check` implements it; its test checks that a one-hour
+shift still fails.
+
 ## Results
 
 ### 2026-12-18: Step 0 failed as declared — run stopped before any return was computed

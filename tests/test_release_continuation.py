@@ -68,7 +68,7 @@ def test_signal_is_past_only_and_mechanics():
 def test_clock_check_and_coverage():
     bars = synth(4)
     cc = rc.clock_check(bars, CAL)
-    assert cc["ok"] and cc["share_0830"] > 0.8
+    assert cc["ok"] and cc["share_0830_0834"] > 0.8 and cc["share_hour_off"] < 0.05
     # an hour-shifted clock is caught
     shifted = bars.copy()
     shifted.index = shifted.index + pd.Timedelta("60min")

@@ -67,7 +67,7 @@ def main():
         ev = rc.events(bars, cal, fd)
         cov = rc.coverage(ev)
         res["step0"][pair] = {"clock": cc, "coverage": cov}
-        print(f"{pair} step0: clock 08:30 share {cc['share_0830']:.3f} (max other {cc['max_other']:.3f}) "
+        print(f"{pair} step0: clock 08:30-08:34 share {cc['share_0830_0834']:.3f}, hour-off {cc['share_hour_off']:.3f} "
               f"ok={cc['ok']}; missing {cov['missing_share']:.3f} ok={cov['ok']}")
         if not cc["ok"]:
             (RESULTS_DIR / "008_usd_pairs_results.json").write_text(json.dumps(j(res), indent=1, default=str))

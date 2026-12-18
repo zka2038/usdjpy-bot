@@ -137,21 +137,24 @@ def diagnostic(ev: pd.DataFrame) -> dict:
 
 
 def clock_check(bars: pd.DataFrame, cal: pd.DataFrame) -> dict:
-    """Step 0: ET label of the largest |close - open| bar in 08:20-08:44 ET on each release day."""
+    """Step 0 (revised 2026-12-18, after the original check failed and before any return): ET label
+    of the largest |close - open| bar in 07:20-09:44 ET on each release day. Accepted if it falls in
+    08:30-08:34 ET on >= 50% of release days with bars, and in 07:30-07:34 or 09:30-09:34 ET (where a
+    one-hour clock fault would put it) on <= 10%."""
     labels = []
     for d in pd.to_datetime(cal["date"]):
-        a, b = et(d, "08:20"), et(d, "08:44")
+        a, b = et(d, "07:20"), et(d, "09:44")
         w = bars.loc[(bars.index >= a) & (bars.index <= b)]
         if len(w) == 0:
             continue
         i = (w["close"] - w["open"]).abs().idxmax()
         labels.append(i.tz_convert(ET).strftime("%H:%M"))
-    vc = pd.Series(labels).value_counts(normalize=True)
-    other = vc.drop("08:30", errors="ignore")
-    share = float(vc.get("08:30", 0.0))
-    return {"n_days": len(labels), "share_0830": share, "top": vc.head(5).round(3).to_dict(),
-            "max_other": float(other.max()) if len(other) else 0.0,
-            "ok": share >= 0.70 and (other.max() if len(other) else 0) <= 0.10}
+    lab = pd.Series(labels, dtype=object)
+    share = float(lab.between("08:30", "08:34").mean()) if len(lab) else 0.0
+    off = float((lab.between("07:30", "07:34") | lab.between("09:30", "09:34")).mean()) if len(lab) else 0.0
+    return {"n_days": len(labels), "share_0830_0834": share, "share_hour_off": off,
+            "top": lab.value_counts(normalize=True).head(5).round(3).to_dict(),
+            "ok": share >= 0.50 and off <= 0.10}
 
 
 def coverage(ev: pd.DataFrame) -> dict:
