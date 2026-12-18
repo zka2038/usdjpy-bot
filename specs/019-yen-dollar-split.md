@@ -1,6 +1,6 @@
 # Spec 019: yen-leg / dollar-leg split of the Gotobi-morning move
 
-**Author:** bzk (drafted with Claude) · **Date:** 2026-11-27 · **Status:** idea. Declared
+**Author:** bzk (drafted with Claude) · **Date:** 2026-11-27 · **Status:** Stage 1 run 2026-12-18; Stage 2 confirmed (see *Results*). Declared
 before any cross-pair data exists on this machine; nothing fetched, nothing run on real
 data. Code and its known-answer harness written and passing on synthetic data.
 
@@ -301,3 +301,33 @@ evidence in this repo that the B-day move is a settlement flow and not a Friday 
 ## Results
 
 _Pending. Nothing fetched; Step 0 not run._
+
+### 2026-12-18: Step 0 and Stage 1 (control days only)
+
+Crosses fetched 2026-12-18. Harness: all four known-answer checks pass. **Step 0:** without the fix,
+every 2019-2024 DST-mismatch cell sits at +60 (the declared case); with `--fix-dst` Step 0 passes
+(7,548 units, 249 cells, median |e| 0.29 / 0.29 / 0.32 bp EUR / GBP / AUD). `docs/DATA.md` records it.
+
+**Stage 1** (no B-day outcome computed), power at the 2.5 bar against spec 004's matched estimates
+(prefix 1.56, postfix 1.46 pips, probably inflated by selection):
+
+| Window | Leg | n_C | n_B | sd_C | matched SE | MDE | Power s=1 | Power s=0.5 |
+|---|---|---|---|---|---|---|---|---|
+| prefix | J | 2814 | 966 | 21.98 | 0.865 | 2.89 | 0.24 | 0.06 |
+| prefix | D | 2814 | 966 | 13.80 | 0.518 | 1.73 | 0.70 | 0.16 |
+| postfix | J | 2929 | 998 | 18.64 | 0.731 | 2.44 | 0.31 | 0.07 |
+| postfix | D | 2929 | 998 | 11.82 | 0.473 | 1.58 | 0.72 | 0.17 |
+
+v = Var(D)/Var(r_UJ) 0.57-0.59; corr(J, D) −0.56. The primary (yen-leg, P) test is under-powered:
+24-31% if the whole move is yen, ~6% if half. The dollar-leg test S2 has ~70% power if the whole move
+is dollar.
+
+**Stage 2 confirmation (2026-12-18).** Haru, typed 18:09 UTC: "all of them get standing OK including
+usdjpy, keep improving specs backtests and data collection autonomously". Under that standing OK I
+(the backtest thread) decided to spend the trial, knowing the power above: the P test will most
+likely not clear 2.5, but S2 can still show a dollar-side move at ~70% power, which would count
+against the Gotobi-settlement mechanism, so the run is not uninformative. A null on both is to be
+read as under-powered, not as yen-specificity confirmed or refuted. **USDJPY count N 5 → 6.** At
+N = 6 spec 004 still clears the deflated-Sharpe hurdle on both legs (limits N = 17 / 10 without
+2011-03-18 / 11 postfix).
+
