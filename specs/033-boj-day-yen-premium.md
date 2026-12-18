@@ -74,10 +74,10 @@ without its 2011-03-18 trade, and N = 11 on postfix (`CLAUDE.md`). So this spend
 four specs left.
 
 ## Power (planning; recompute from the sample's own SE before reading the mean)
-Assumed: about 230 events (14 a year until 2015, 8 a year after); basket sd on BoJ days about 70 bp
-(higher than a normal day). SE ≈ 4.6 bp; the t = 2 threshold is ≈ 9.2 bp; MDE@80% ≈ 13 bp, against
-the paper's 17.4 bp. Power is about 95% at full size and about 40% at half size. 2011-2024 alone
-(about 150 events): MDE ≈ 16 bp. **A null at or above about 13 bp is informative.**
+Assumed: about 200 events (14 a year to 2015, 8 a year after); basket sd on BoJ days about 70 bp
+(above a normal day). SE ≈ 5.0 bp; the t = 2 threshold is ≈ 9.9 bp; MDE@80% ≈ 14 bp, against the paper's
+17.4 bp. Power is about 93% at full size and about 40% at half size. 2011-2024 alone (about 140
+events): MDE ≈ 17 bp. **A null rules out effects of about 14 bp or more; it says nothing about smaller ones.**
 
 ## Kill criteria (decided BEFORE testing)
 A or B passes only if all of these hold:
