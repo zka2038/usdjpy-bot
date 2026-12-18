@@ -80,6 +80,7 @@ with more columns. Rows from 2025 are holdout: on disk is not use; the loaders' 
 | `calendars/fomc_decisions.csv` | 2007 → 2027 (2027 tentative), incl. unscheduled calls; SEP flag | federalreserve.gov fomccalendars.htm + fomchistoricalYYYY.htm Column `statement_time_et` added 2026-12-17 (spec 030), scheduled meetings only: 14:15 to 2011-03; 12:30 at the eight press-conference meetings 2011-04-27..2012-12-12, 14:15 at the others; 14:00 from 2013-03-20 (Fed release 2013-03-13). Pre-2013 pages print no time; spec 030 Step 0 checks them on the bars. |
 | `calendars/boj_mpm.csv` | 2010 → 2027 (start + decision day) | boj.or.jp mpmsche_minu past.htm + index.htm |
 | `calendars/mof_intervention_transcribed.csv` | 1991-05 → 2026-08-03 | MOF foreign_exchange_intervention_operations.csv |
+| `calendars/us_releases.csv` | 2007-01-05 → 2024-12-11: 216 NFP (BLS Employment Situation) + 216 CPI rows, 12 a year each; `time_et` 08:30 for all | Built 2026-12-18 for spec 008 by `scripts/build_us_releases.py` from the BLS archive index pages bls.gov/bls/news-release/empsit.htm and cpi.htm: each archived release is linked as `<key>_MMDDYYYY.(htm\|txt\|pdf)`, and that date is the release date. bls.gov returns 403 to scripted clients, so the index pages were read in a browser (2026-12-18) and their links fed to the builder. **Checked against the release text** (date line and "embargoed until 8:30 a.m."): all 26 releases of 2007 (and Jan 2008) automatically, plus 14 hand-picked 2008-2024 releases (CPI 2008-08-14, 2013-10-30, 2015-03-24, 2015-05-22, 2021-02-10, 2024-07-11; NFP 2013-10-22, 2013-11-08, 2019-04-05, 2020-01-10, 2020-07-02, 2024-03-08), 0 mismatches. Oddities, as published: the Oct 2013 shutdown moved NFP to Tue 2013-10-22 (Sep data) and Fri 2013-11-08 (Oct), CPI to 2013-10-30 and 2013-11-20; the Dec 2018-Jan 2019 shutdown did not touch BLS (NFP 2019-01-04, CPI 2019-01-11 on schedule); NFP is on a Thursday five times (July 4 weeks: 2008, 2009, 2014, 2015, 2020) and on a Tuesday once (2013-10-22). Read with `datasets.us_releases()`. |
 
 The intervention file was **transcribed through a web reader**, not downloaded byte-for-byte. Totals
 check out against MOF's published figures (e.g. 2026-04-28→05-27 = ¥11.735tn; 2026-07-30→08-03 =
@@ -87,8 +88,8 @@ check out against MOF's published figures (e.g. 2026-04-28→05-27 = ¥11.735tn;
 (Shift-JIS) before relying on pre-2010 rows. BoJ 2007–2009 meeting dates not yet included.
 Gotobi days and holidays are computed in code (`usdjpy.calendars`).
 
-**Not yet included:** US data release times (NFP, CPI). BLS publishes schedules per year; add when an
-event strategy needs them.
+US release dates for NFP and CPI 2007-2024: `calendars/us_releases.csv` (above). Other US releases are
+not included.
 
 ## Official sources (run `scripts/fetch_official.py` on your machine → `data/official/`)
 
