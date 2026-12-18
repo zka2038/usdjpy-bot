@@ -145,5 +145,14 @@ synthetic release-day bars, not pass a synthetic null, and measure the null fals
 criterion 1 over many synthetic samples (`CLAUDE.md`, *Validate the harness*); if it exceeds its
 nominal rate materially, tighten before data and record it here.
 
+**Harness validation 2026-12-18 (synthetic data only, before any real data).** Release-day minute
+bars on the real calendar (432 releases), Student-t(3) minute returns, a N(0, 15 bp) jump on the 08:30
+bar. Null (no continuation), 400 samples x 2 rules: gross t mean -0.07, sd 1.00; share t >= 2 1.9%
+(one-sided nominal 2.3%), t >= 3 0.13% (nominal 0.13%); 0 of 800 rule-samples pass the criteria. The
+t is correctly sized, so nothing is tightened. Planted continuation (c x the jump, spread linearly over
+08:35-16:00 ET), 40 samples each: c = 0.5 passes A 0% / B 90%; c = 1.0 A 55% / B 100%; c = 2.0
+A 100% / B 100%. Step 0 catches a one-hour clock shift; the r5 threshold uses only the 12 earlier
+releases (tested).
+
 ## Results
 _Pending._
