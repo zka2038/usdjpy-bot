@@ -67,5 +67,83 @@ limited to NFP and CPI; adding retail sales or PCE later counts as a new ledger 
 "15:00", which rolls to the next day). Computing r₅ is a two-quote lookup per date. Add one night of
 financing for C.
 
+## Amendment 2026-12-18: discovery run on EURUSD and GBPUSD (written and committed before any pair data is loaded for this spec)
+
+Routed by `TRIAGE-006-018.md` (accepted 2026-11-27): the Fed-repricing flow after NFP and CPI hits
+every USD pair, so 008 runs first on USD pairs with their own counts, **not on USDJPY**. Where this
+section and the text above disagree, this section governs. Written on branch `bt2/008` before this
+spec's code existed and before any bar of the files below was loaded for it (the same files served
+specs 006, 007 and 010, which never looked at 08:29-16:00 ET on release days as a trade).
+
+**Sample and trial accounting.** HistData 1-min **bid** OHLC, `histdata_<pair>_bid_2007_2024.parquet`
+for **EURUSD and GBPUSD** (the pairs `TRIAGE-006-018.md` names for 008), `fix_dst=True` for both
+(spec 006 Step 0, `docs/DATA.md`). This is **trial 4** on each of EURUSD and GBPUSD 2007-2024 (006,
+007, 010 are trials 1-3). Nothing of USDJPY 2007-2024 is spent. **Main test 2015-01-01 -> 2024-12-31**
+(240 releases a pair: 120 NFP, 120 CPI); 2007-2014 serves only the r5 warm-up and a descriptive line.
+Halves 2015-2019 / 2020-2024; "2022+" is 2022-01-01 -> 2024-12-31.
+
+**Calendar.** `data/calendars/us_releases.csv` (BLS archive, 216 NFP + 216 CPI 2007-2024, all 08:30
+ET; provenance and checks in `docs/DATA.md`). NFP and CPI never fall on the same day in it.
+
+**Step 0 (clock; no returns, no trades).** For each pair, over all 432 release days 2007-2024, the bar
+with the largest |close - open| between 08:20 and 08:44 ET is counted by its ET label. The clock is
+accepted if the bar labelled 08:30 ET is that bar on >= 70% of release days with bars, and no other
+single minute takes more than 10%. Otherwise the run stops and reports (a clock fault would move the
+jump out of r5's window). Coverage: a pair with prices missing on > 10% of 2015-2024 release days at
+entry or exit is reported and excluded from the decision.
+
+**Rules** (changes to the text above):
+- Prices are **bid**; P(T) = close of the last bar labelled <= T - 1 min, at most 5 min old
+  (`weekend_gap.price_at`, as specs 006 and 022). A trade with a missing price is counted and dropped.
+- r5 = ln(P(08:35 ET) / P(08:29 ET)). Signal: |r5| > 2 x median |r5| of the same release's previous
+  12 occurrences **on the same pair** (warm-up from the pair's own 2007-2014 releases; a release with
+  fewer than 12 earlier valid r5 is skipped).
+- Entry at 08:35 ET at P(08:35 ET), in the direction of r5 (long the pair if r5 > 0).
+- **Exits A (10:00 ET) and B (16:00 ET) only. Exit C is dropped** (it holds through the 17:00 ET roll:
+  triage). Neither A nor B crosses the roll, so no financing is charged.
+- **Filters:** the MOF-intervention skip is dropped (yen-specific). Exit B trades are skipped on FOMC
+  decision days (`datasets.fomc()`; statement at 14:00-14:15 ET, inside B's window); exit A (ends 10:00)
+  is not affected.
+- **Units and costs** (bp of price, round trip; spec 006/010 amendments, `weekend_gap.GapCosts`): Base
+  1.0-pip spread + 0.1 pip slippage a side + 0.2 bp commission a side; PESSIMISTIC 3.0 / 0.3 / 0.2;
+  Base x3 3.0 / 0.3 / 0.6. Pip 0.0001. The spec's Eightcap 08:35 ET spread criterion cannot be applied
+  (no measured spread for these pairs): the break-even spread (gross mean minus slippage and commission,
+  in pips) is reported beside every result instead, and PESSIMISTIC's 3-pip spread is the cost test.
+- Diagnostic (logged, decides nothing): hit rate of sign(ln P(08:29)/P(08:00)) for sign(r5), binomial p.
+
+**Rules tested and multiplicity.** Two rules per pair: **exit A and exit B, each on the pooled NFP+CPI
+signals** (the spec's primary statistic, extended to A because both are spot-tradeable now). NFP-only
+and CPI-only are reported, decide nothing. The spec's exploratory bar **t >= 3** is kept; one-sided,
+it is p <= 0.00135 per rule, below the Bonferroni bar for two rules (0.05 / 2, one-sided t ~ 1.97),
+so no further adjustment is needed. t is the trade-level t clustered by release date
+(`stats.clustered_t`, max_gap_days = 0: one trade per release a pair).
+
+**Kill criteria, per pair and per rule, 2015-2024.** The rule is **rejected** on that pair if any of:
+1. mean net <= 0 under Base, or t < 3;
+2. mean net has a different sign in 2015-2019 and 2020-2024 (or is <= 0 in either);
+3. mean net <= 0 under PESSIMISTIC or under Base x3;
+4. mean net (Base) <= 0 in 2022-2024;
+5. filtered trades do not beat the unfiltered ones: mean net (Base) of signal trades <= mean net of the
+   same rule applied to the non-signal releases (traded in r5's direction, same entry and exit).
+A pair passes 008 if either rule passes.
+
+**Pooled across the two pairs** (trades on the same release date form one cluster): the same five
+criteria per rule, t clustered by release date. Reported for both rules.
+
+**What happens next (decided now).** A USDJPY run of 008 (counted against USDJPY 2007-2024) is
+**proposed to Haru, never run without Haru's approval**, only if a rule passes on both pairs, or passes
+pooled. Otherwise 008 is rejected on USD pairs and USDJPY keeps its trial. Nothing is traded either way.
+
+**Power / MDE.** Not computable before data without inventing a variance; reported beside every result:
+`stats.min_detectable_pips` (applied in bp) at two-sided alpha = 2 x (1 - Phi(3)) (the t = 3 bar) and
+80% power, on release-date clusters. Expect it to be large: about 100 signal trades a pair over a
+6-hour hold.
+
+**Code.** `src/usdjpy/release_continuation.py`, `scripts/008_release_continuation.py`,
+`tests/test_release_continuation.py`. Before real data: recover a planted post-release continuation on
+synthetic release-day bars, not pass a synthetic null, and measure the null false-positive rate of
+criterion 1 over many synthetic samples (`CLAUDE.md`, *Validate the harness*); if it exceeds its
+nominal rate materially, tighten before data and record it here.
+
 ## Results
 _Pending._
