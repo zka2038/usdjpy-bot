@@ -46,10 +46,13 @@ Spec 030 (FOMC-day dollar short): Step 0 timing check failed (42-65% vs 70%); **
 (`fix_dst=True`); spec 019 (yen/dollar split of spec 004's B-day move) run: **unresolved**. No test
 reaches 2.5; the yen-leg primary is +0.09 pips (t 0.10, MDE 3.1); the dollar leg is +1.22 (t 2.21).
 Point estimates say the prefix move is dollar-side, not Gotobi-yen-side, but nothing clears the bar.
+Same day, bt2: spec 008 (US release continuation) **rejected** on EURUSD/GBPUSD, an uninformative null
+(MDE 14-30 bp). Its Step 0 failed as pre-registered and was replaced by a dated amendment (75bbb38)
+before any return was computed: the opposite choice from spec 030, which Haru dropped in the same spot.
 
 ## 3. Trial ledger
 - USDJPY 2007-2024: **N = 6** since spec 019 Stage 2 (2026-12-18, Haru's standing OK). Spec 004 still clears its DSR hurdle at 6.
-- EURUSD, GBPUSD, AUDUSD 2007-2024: **N = 3 each** (006, 007, 010).
+- EURUSD, GBPUSD 2007-2024: **N = 4 each** (006, 007, 010, 008); AUDUSD **N = 3** (006, 007, 010).
 - NZDUSD, USDCAD, USDCHF 2007-2024: **N = 3 each** (020, 021, 022).
 
 ## 4. New ideas (specs, status idea, not run)

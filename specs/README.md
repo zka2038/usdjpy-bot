@@ -19,7 +19,7 @@ hypothesis do not start their own spec count.
 | 005 | [Rate-path revision, trade simulation (H3)](005-rate-path-trade-test.md) | Haru | — | — | rejected |
 | 006 | [Weekend-gap reversal](006-weekend-gap-reversal.md) | Tier 1 #1 | Mon intraday | Y (EURUSD/GBPUSD/AUDUSD HistData, fetched 2026-12-17) | **rejected on USD pairs 2026-12-17** (0/3 pass, pooled exit B −2.3 bp, clustered t −0.93); USDJPY not run |
 | 007 | [No-news 1-min shock fade](007-no-news-shock-fade.md) | Tier 1 #2 | 15–60 min | Y on EURUSD/GBPUSD/AUDUSD (fixed-time exclusions) | **rejected on USD pairs 2026-12-17** (0/3; H=60 net −1.6 to −2.5 bp, gross ≈ −0.3, placebo-like); USDJPY not proposed |
-| 008 | [US release post-jump continuation](008-us-release-post-jump-continuation.md) | Tier 1 #3 | Hours – 1 day | N (release calendar) | idea |
+| 008 | [US release post-jump continuation](008-us-release-post-jump-continuation.md) | Tier 1 #3 | Hours – 1 day | Y (`us_releases.csv`, 2026-12-18) | **rejected 2026-12-18** on EURUSD/GBPUSD (bt2; uninformative null, ~50 signal trades a pair, MDE 14-30 bp). Step 0 failed as pre-registered and was replaced by a dated amendment (75bbb38) before any return was computed |
 | 009 | [BoJ statement → press-conference reversal](009-boj-statement-press-conference-reversal.md) | Tier 1 #4 | Hours | partial (rate-check dates) | idea |
 | 010 | [Round-number fade / breakout vs placebo](010-round-number-fade-breakout.md) | Tier 1 #5 | 30–120 min | Y (loader needs high/low) | **rejected 2026-12-17** on EURUSD/GBPUSD/AUDUSD (bt2; every rule loses 3-5 bp net); USDJPY not proposed |
 | 011 | [Treasury auction cycle](011-treasury-auction-cycle.md) | Tier 1 #6 | Hours | N (auction calendar) | idea |
@@ -266,3 +266,4 @@ pass by chance, and Bonferroni (0.05/35) implies t ≈ 3.2. The compromise used 
 | 2026-12-17 | 022 | exit A, with the gap, pooled | three pairs 2015-2024 | 139 | −1.27 bp | −0.61 (clustered) | reject |
 | 2026-12-17 | 010 | fade/breakout at 00 and 50 levels, 4 rules | EURUSD / GBPUSD / AUDUSD HistData 2015-2024 | 1,992-5,925 each | −3.2 to −4.8 bp net | 2 of 12 pair-rules clear the stat bars, both lose net | reject |
 | 2026-12-18 | 019 | P (yen leg, prefix), S1-S3 | USDJPY 2007-2024 via 3 crosses + 3 USD pairs (USDJPY N 5 → 6) | 966-998 B days | P +0.09 pips; S2 (dollar, prefix) +1.22 | +0.10 / −2.22 / +2.21 / +0.77 | unresolved (reading 6) |
+| 2026-12-18 | 008 | pooled NFP+CPI, exit B | EURUSD / GBPUSD HistData | ~50 signal trades a pair | — | no t near 3 | reject (uninformative: MDE 14-30 bp) |
