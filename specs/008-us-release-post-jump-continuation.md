@@ -1,6 +1,6 @@
 # Spec 008: US release (NFP/CPI) post-jump continuation
 
-**Author:** Haru · **Date:** 2026-11-24 · **Status:** idea
+**Author:** Haru · **Date:** 2026-11-24 · **Status:** rejected on EURUSD, GBPUSD (2026-12-18; under-powered); USDJPY not run
 
 ## Hypothesis
 NFP and CPI surprises force a repricing of Fed expectations. Fast money sets the first jump within
@@ -185,3 +185,36 @@ often peaks one to three minutes after 08:30 and other news competes for the lar
 on a revised Step 0 (for example the hour-offset test above) is needed before the run; any revision
 must be committed before r5 or any return is looked at.
 
+
+### 2026-12-18: EURUSD/GBPUSD run (amendment 4a0588b, Step 0 as revised in 75bbb38) — **REJECTED on both pairs, both exits; USDJPY not proposed**
+
+`python scripts/008_release_continuation.py` (HistData bid, `fix_dst=True`); outputs
+`results/008_usd_pairs_results.json`, `results/008_<pair>_events.csv`, `results/008_run.log`.
+Step 0 (revised): largest bar in 08:30-08:34 ET on 66.8% / 60.6% of release days, an hour off on
+1.4% / 2.3% (EURUSD / GBPUSD): passes. Releases with a missing price 3.7% / 4.2% (under 10%).
+Signal trades 2015-2024, net bp per trade; t clustered by release date (pooled: both pairs' trades on
+one date form one cluster, so its t is on date means).
+
+| Pair | Exit | n | Net Base / PESS / x3 | Gross | t (bar 3) | 2015-19 / 2020-24 | 2022+ | Non-signal net | MDE (t=3) | 2007-14 (descr.) | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| EURUSD | A 10:00 | 51 | +1.19 / -0.96 / -1.76 | +2.66 | +0.28 | -0.24 / +1.90 | +5.43 | -2.79 | 16.2 | -8.69 | reject (1, 2, 3) |
+| EURUSD | B 16:00 | 50 | -1.90 / -4.05 / -4.85 | -0.43 | -0.27 | -5.43 / -0.24 | -6.17 | -5.45 | 27.2 | -14.81 | reject (1, 2, 3, 4) |
+| GBPUSD | A 10:00 | 54 | +4.59 / +2.76 / +1.96 | +5.90 | +1.25 | +11.02 / +1.10 | +11.59 | -3.14 | 14.1 | -3.46 | reject (1) |
+| GBPUSD | B 16:00 | 51 | +2.95 / +1.13 / +0.33 | +4.27 | +0.38 | +1.69 / +3.64 | +10.78 | -4.78 | 30.2 | -7.79 | reject (1) |
+| Pooled | A | 105 (63 dates) | +2.94 / +0.95 / +0.15 | +4.33 | +0.45 | +5.70 / +1.49 | +8.69 | -2.96 | 14.0 | | reject (1) |
+| Pooled | B | 101 (60 dates) | +0.55 / -1.44 / -2.24 | +1.94 | -0.51 | -1.66 / +1.67 | +2.56 | -5.11 | 26.4 | | reject (1, 2, 3) |
+
+Exit B skipped on FOMC days: 1 (EURUSD) / 3 (GBPUSD) signal trades. NFP-only and CPI-only (descriptive)
+are all within |t| < 1. Pre-release diagnostic, sign(08:00 -> 08:29) predicting sign(r5): hit rate
+48.3% (p 0.64) / 47.0% (p 0.39): no pre-release drift.
+
+**Decision (pre-declared): no rule passes on either pair or pooled, so spec 008 is rejected on USD
+pairs and a USDJPY run is not proposed.** Trial ledger: fourth spec on each of EURUSD and GBPUSD
+2007-2024; nothing spent on USDJPY.
+
+**Reading.** GBPUSD is positive under every cost model at both exits and signal trades beat
+non-signal ones everywhere (non-signal trades lose 3-5 bp), but no t comes near 3 (best +1.25), and
+2007-2014 is negative on both pairs and both exits. The MDE at the t = 3 bar is 14-30 bp per trade on
+about 50 signal trades a pair, against means of a few bp: **an uninformative null**, not evidence of
+absence. Ten years of NFP and CPI give too few large-surprise events to test a few-bp continuation at
+this bar; only more events (more releases or more pairs) could, and each would be a new spec.
