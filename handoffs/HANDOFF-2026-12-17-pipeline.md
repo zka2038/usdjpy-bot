@@ -63,6 +63,7 @@ or institutional spreads), not a retail spot trade.
 - EURUSD, GBPUSD 2007-2024: **N = 5 each** (006, 007, 010, 008, 032); AUDUSD **N = 4** (006, 007, 010, 032).
 - NZDUSD, USDCAD, USDCHF 2007-2024: **N = 4 each** (020, 021, 022, 032).
 - USDNOK, USDSEK 2008-2024: **N = 1 each** (032).
+- USD majors 2001-2008-11 (new sample): **N = 0**; spec 034 (bt2) will make it 1.
 
 ## 4. New ideas (specs, status idea, not run)
 020 benchmark-fix V-reversal (Krohn-Mueller-Whelan, JF 2024); 021 local-hours depreciation

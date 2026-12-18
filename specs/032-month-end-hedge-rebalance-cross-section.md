@@ -231,6 +231,18 @@ in bp.
 b = −0.0142 (the paper's slope) on a 193 × 9 panel with a common USD factor must be recovered with
 t ≤ −2. The null t ≤ −2 rate over many panels must sit within binomial error of nominal (≈ 2.3%).
 
+## Amendment 2 (2026-12-18, backtest thread, before any spread was seen): pending measured-spread re-cost
+
+Mirrors spec 004's pending criterion 5. **No trial; the trial count does not change.**
+- **Data:** real bid/ask (Dukascopy ticks; owned by the data thread) for the eight 032 pairs on every
+  month-end trade day 2015-2024, London 14:55-15:05 and 15:55-16:05.
+- **Rule:** per pair and year, the median quoted spread over the minute before 15:00 and the minute
+  before 16:00 London is "measured Base"; the 90th percentile is "measured PESSIMISTIC". Slippage and
+  commission as in the spec. Rule A is re-costed with both, and criteria 4-5 are applied unchanged.
+- **Reading:** pass → 032 goes to the holdout / paper-trading path as specified; fail → stays "real,
+  not tradeable at retail cost". One venue's quote is not an IBKR fill: that caveat goes with any pass.
+- Status: **pending the data thread's bid/ask source.** Proposed in spec 034's attachment.
+
 ## Results
 
 **Run 2026-12-18, bt2 thread**, `scripts/032_month_end_hedge.py run` at the commit that adds this
