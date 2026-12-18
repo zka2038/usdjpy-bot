@@ -39,8 +39,8 @@ pre-registered on them before any data was opened, then run:
 **Evening (second backtest thread, bt2):** spec 010 (round-number fade/breakout) **rejected** on
 EURUSD/GBPUSD/AUDUSD: every rule loses 3-5 bp a trade net; the two pair-rules that clear the
 statistical bars (GBP and AUD 50-level breakouts) lose net and fail 2022+. USDJPY not proposed.
-Spec 030 (FOMC-day dollar short) is pre-registered with its harness and runner, not run; it would be
-the fourth spec on all six USD pairs.
+Spec 030 (FOMC-day dollar short): Step 0 timing check failed (42-65% vs 70%); **dropped by Haru
+2026-12-18 before testing, not counted as a trial.**
 
 ## 3. Trial ledger
 - USDJPY 2007-2024: **unchanged at N = 5**. Neither pre-declared rule triggered a USDJPY run.

@@ -1,7 +1,7 @@
 # Spec 030: FOMC-day dollar short (pre-statement)
 
 **Author:** ideas thread (drafted), written out by the backtest thread for Haru · **Date:** 2026-12-17 ·
-**Status:** pre-registered on six USD pairs (2026-12-17); not run, no price looked at for it
+**Status:** DROPPED 2026-12-18 before testing (Step 0 failed; Haru chose to drop rather than relax it)
 
 ## Hypothesis
 On scheduled FOMC days the dollar falls against other currencies, mostly **before** the statement.
@@ -100,3 +100,10 @@ the time column look right. The misses are mostly (a) at 14:15 within ±10 min o
 (c) at 14:00 from 2019 on, about +36 min, also inside the press conference (hit rate 0.31 in 2022,
 0.27 in 2023). The largest move of the afternoon is often the press conference, not the statement.
 The criterion, not the clock, failed. Changing it is Haru's decision; nothing has been run.
+
+### 2026-12-18: dropped by Haru
+
+Haru, typed: "drop 030". The test was never run: only unsigned move sizes around the statement were
+read, no direction and no basket return. **Not counted as a trial** on any pair (nothing that could
+select or reject the hypothesis was seen). Relaxing Step 0 and running it later would need a fresh
+decision, and should say that Step 0's sizes were viewed.
