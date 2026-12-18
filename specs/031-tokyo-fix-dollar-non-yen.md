@@ -1,7 +1,7 @@
 # Spec 031: Tokyo-fix dollar run-up and reversal on AUDUSD and NZDUSD
 
-**Author:** Claude (for Haru), strategy-ideas thread · **Date:** 2026-12-17 · **Status:** idea (not
-run; no data looked at for it). A follow-up to spec 020, which left out the Tokyo leg because on
+**Author:** Claude (for Haru), strategy-ideas thread · **Date:** 2026-12-17 · **Status:** SKIPPED 2026-12-18
+before data (Haru chose "Skip 031": same mechanism as 020, which found ~0 gross at every fix). No trial spent. A follow-up to spec 020, which left out the Tokyo leg because on
 USDJPY it would spend spec 004's sample. Queued behind 020-022 and 030; the backtesting thread decides
 the sample and when it runs.
 

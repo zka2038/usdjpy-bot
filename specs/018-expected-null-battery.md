@@ -34,7 +34,7 @@ pips for the stated side. Size USD 100k where a side is stated.
   03:55 / 02:55 on T+1. Control: same window on non-FOMC days. Split SEP vs non-SEP.
 - **N2 FOMC post-window:** 14:00–16:00 ET on T (19:00–21:00 / 18:00–20:00 UTC; 04:00–06:00 /
   03:00–05:00 JST on T+1). Same controls.
-- **N3 BoJ decision day:** NY close to NY close around the decision. From 16:50 ET on the US date before
+- **N3 BoJ decision day — SUPERSEDED by spec 033 (2026-12-18); must not be run separately.** NY close to NY close around the decision. From 16:50 ET on the US date before
   the JST decision date (21:50 / 20:50 UTC the day before, EST/EDT; 06:50 / 05:50 JST on the decision
   date) to 16:50 ET on the decision date (06:50 / 05:50 JST the next day). Control: other JP business
   days. Exclude intervention days.

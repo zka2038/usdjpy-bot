@@ -1,7 +1,7 @@
 # Spec 033: BoJ-day yen depreciation (monetary-policy-uncertainty premium)
 
-**Author:** Claude (for Haru), strategy-ideas thread · **Date:** 2026-12-18 · **Status:** idea (not
-run; no data looked at for it). It supersedes item N3 of spec 018, which must then not be run
+**Author:** Claude (for Haru), strategy-ideas thread · **Date:** 2026-12-18 · **Status:** pre-registered 2026-12-18
+(backtest thread; amendment below, before any price was read). It supersedes item N3 of spec 018, which must then not be run
 separately: the same test cannot be counted twice. Runs under Haru's standing OK (2026-12-18
 18:09 UTC), which covers USDJPY trials.
 
@@ -95,6 +95,32 @@ as "real, not worth trading". The MDE goes beside every null.
 ## Parameters
 None tuned. Window edges are 16:50 ET (spec 018 N3's NY close) and 11:00 JST. The basket weights are
 equal. Three variants.
+
+## Amendment (2026-12-18, backtest thread, before any price was read)
+
+1. **Dates verified.** Every proposed 2007-2009 date is on the BoJ statement pages (links above), and
+   the pages list no other scheduled date; the 2008 and 2009 exclusions are the extraordinary meetings
+   (2008-09-18 16:00, 09-29 23:00, 10-14 21:38 JST; 2008-12-02; 2009-12-01). Earliest 2007-2009
+   statement 11:51 JST (2009-08-11), so variant C's 11:00 exit is before every one of them.
+   `boj_mpm.csv` gains these rows and a `scheduled` column. **2010+ unscheduled, set to 0 by the yearly
+   count** (14 scheduled a year to 2015, 8 after; the extra rows are the extraordinary meetings):
+   2010-05-10, 2010-08-30, 2011-11-30, 2020-05-22. Meetings moved or shortened but held as the
+   scheduled meeting (2011-03-14, 2011-08-04, 2020-03-16, 2020-04-27) stay scheduled.
+   2010+ statement times are not in the calendar, so C drops no day by time; a statement before 11:00
+   JST is rare and would bias C toward A.
+2. **USDJPY bars:** `datasets.load_minute("combined")` bid (Dukascopy 2007-2014, HistData 2015-2024-05, Eightcap bid after,
+   DST-corrected), the repo's standard USDJPY series. Crosses: HistData, `fix_dst=True`.
+3. **Costs:** every leg, USDJPY included, uses spec 006's explicit table in bp (`weekend_gap.GapCosts`
+   with JPY pip 0.01): Base 1.0-pip spread + 0.1 pip slippage a side + 0.2 bp commission a side,
+   PESSIMISTIC 3.0 / 0.3. For USDJPY this is about 1.8 pips a round trip against `CostModel`'s ~1.2,
+   so it is the more conservative of the two; one table keeps the basket's legs comparable.
+   Financing 2.0% / 2.5% a year for each 17:00 New York roll crossed (A, B: one; C: none, see 4).
+4. **C's window crosses no roll:** entry 16:50 ET on T−1 (US date), exit 11:00 JST on T = 22:00 / 21:00
+   ET on T−1. Charged no financing; counted automatically.
+5. **US business day before T:** the latest US business day (`USFederalHolidayCalendar`) whose date
+   is before T's JST date. Control days: every Japanese business day (`calendars.jp_business_days`)
+   2007-2024 not within T−1..T+1 (JP business days) of any BoJ decision, scheduled or not, and not an
+   MOF day or the day after.
 
 ## Results
 _Pending._

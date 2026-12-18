@@ -35,6 +35,9 @@ hypothesis do not start their own spec count.
 | 021 | [Local-trading-hours depreciation](021-local-hours-depreciation.md) | Claude 2026-12-17 (Breedon-Ranaldo JMCB 2013) | one session | N (fresh-pair HistData) | **rejected 2026-12-17** (0/3; pooled −2.6 bp); yen not tested |
 | 022 | [Weekend-gap continuation (Asian session)](022-weekend-gap-continuation.md) | Claude 2026-12-17 (from 006's exit A, observation only) | Mon intraday | N (unseen sample) | **rejected 2026-12-17** (pooled −1.3 bp, t −0.61; 006's exit-A pattern did not replicate) |
 | 030 | [FOMC-day dollar short](030-fomc-day-dollar-short.md) | ideas thread 2026-12-17 (Mueller-Tahbaz-Salehi-Vedolin JF 2017) | T−1 16:00 ET to statement | Y (six USD pairs HistData) | **dropped 2026-12-18** before testing (Step 0 timing check failed at the 70% bar; not counted as a trial) |
+| 031 | [Tokyo-fix dollar on AUDUSD/NZDUSD](031-tokyo-fix-dollar-non-yen.md) | ideas thread 2026-12-17 | 1 h around 09:55 JST | Y | **skipped 2026-12-18 before data** (Haru; same mechanism as 020, which found ~0 gross) |
+| 032 | [Month-end hedge rebalance, cross-section](032-month-end-hedge-rebalance-cross-section.md) | ideas thread 2026-12-18 | 1 h, monthly | N (USDNOK/USDSEK, index closes) | idea; assigned to bt2 |
+| 033 | [BoJ-day yen premium](033-boj-day-yen-premium.md) | ideas thread 2026-12-18 (Mueller-Tahbaz-Salehi-Vedolin JF 2017) | NY close to NY close | Y | pre-registered 2026-12-18; USDJPY N 6 → 7; supersedes 018 N3 |
 
 "Partial/N" items and how to fill them are listed in each spec's *Data needed* section.
 
