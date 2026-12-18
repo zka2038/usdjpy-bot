@@ -42,8 +42,13 @@ statistical bars (GBP and AUD 50-level breakouts) lose net and fail 2022+. USDJP
 Spec 030 (FOMC-day dollar short): Step 0 timing check failed (42-65% vs 70%); **dropped by Haru
 2026-12-18 before testing, not counted as a trial.**
 
+**2026-12-18 (Haru's standing OK for all runs, 18:09 UTC):** EURJPY/GBPJPY/AUDJPY fetched
+(`fix_dst=True`); spec 019 (yen/dollar split of spec 004's B-day move) run: **unresolved**. No test
+reaches 2.5; the yen-leg primary is +0.09 pips (t 0.10, MDE 3.1); the dollar leg is +1.22 (t 2.21).
+Point estimates say the prefix move is dollar-side, not Gotobi-yen-side, but nothing clears the bar.
+
 ## 3. Trial ledger
-- USDJPY 2007-2024: **unchanged at N = 5**. Neither pre-declared rule triggered a USDJPY run.
+- USDJPY 2007-2024: **N = 6** since spec 019 Stage 2 (2026-12-18, Haru's standing OK). Spec 004 still clears its DSR hurdle at 6.
 - EURUSD, GBPUSD, AUDUSD 2007-2024: **N = 3 each** (006, 007, 010).
 - NZDUSD, USDCAD, USDCHF 2007-2024: **N = 3 each** (020, 021, 022).
 

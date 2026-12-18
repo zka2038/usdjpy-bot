@@ -30,7 +30,7 @@ hypothesis do not start their own spec count.
 | 016 | [Rate differential, correlation-gated](016-rate-differential-correlation-gated.md) | Earlier report #5 | Weekly | partial (DGS2 scriptable) | idea |
 | 017 | [Risk overlays (judged on drawdown)](017-risk-overlays.md) | Overlay | Daily / weekly | partial (HAR model, release calendar) | idea |
 | 018 | [Expected-null calendar battery](018-expected-null-battery.md) | Tier 0d | Mixed | Y | idea; not to be run on USDJPY 2007–2024 (triage) |
-| 019 | [Yen-leg / dollar-leg split of the Gotobi-morning move](019-yen-dollar-split.md) | bzk | — (no trade) | N (six HistData pairs; fetch after the Dukascopy fetch completes) | idea, declared 2026-11-27; replaces the JPY-cross replication study |
+| 019 | [Yen-leg / dollar-leg split of the Gotobi-morning move](019-yen-dollar-split.md) | bzk | — (no trade) | Y (crosses fetched 2026-12-18) | **unresolved 2026-12-18** (P yen leg t +0.10; dollar leg t +2.21 < 2.5); 001/004 unchanged; USDJPY N → 6 |
 | 020 | [Benchmark-fix V-reversal](020-fixing-v-reversal.md) | Claude 2026-12-17 (Krohn-Mueller-Whelan JF 2024) | 1 h around London/ECB fixes | N (fresh-pair HistData) | **rejected 2026-12-17** (0/3; leg L pooled −1.6 bp, gross ≈ 0, MDE 0.7) |
 | 021 | [Local-trading-hours depreciation](021-local-hours-depreciation.md) | Claude 2026-12-17 (Breedon-Ranaldo JMCB 2013) | one session | N (fresh-pair HistData) | **rejected 2026-12-17** (0/3; pooled −2.6 bp); yen not tested |
 | 022 | [Weekend-gap continuation (Asian session)](022-weekend-gap-continuation.md) | Claude 2026-12-17 (from 006's exit A, observation only) | Mon intraday | N (unseen sample) | **rejected 2026-12-17** (pooled −1.3 bp, t −0.61; 006's exit-A pattern did not replicate) |
@@ -265,3 +265,4 @@ pass by chance, and Bonferroni (0.05/35) implies t ≈ 3.2. The compromise used 
 | 2026-12-17 | 021 | home session | NZDUSD / USDCAD / USDCHF 2015-2024 | ~2,500 each | −4.23 / −1.90 / −1.65 bp | −6.79 / −2.50 / −1.77 | reject |
 | 2026-12-17 | 022 | exit A, with the gap, pooled | three pairs 2015-2024 | 139 | −1.27 bp | −0.61 (clustered) | reject |
 | 2026-12-17 | 010 | fade/breakout at 00 and 50 levels, 4 rules | EURUSD / GBPUSD / AUDUSD HistData 2015-2024 | 1,992-5,925 each | −3.2 to −4.8 bp net | 2 of 12 pair-rules clear the stat bars, both lose net | reject |
+| 2026-12-18 | 019 | P (yen leg, prefix), S1-S3 | USDJPY 2007-2024 via 3 crosses + 3 USD pairs (USDJPY N 5 → 6) | 966-998 B days | P +0.09 pips; S2 (dollar, prefix) +1.22 | +0.10 / −2.22 / +2.21 / +0.77 | unresolved (reading 6) |

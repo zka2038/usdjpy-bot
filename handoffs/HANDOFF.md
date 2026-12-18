@@ -51,7 +51,7 @@ cost headroom is 0.24 pips on prefix and 0.03 on postfix at the assumed spreads,
 the measured spread decides it. Field standards for every cost choice:
 `docs/research/Gap fill cost methodology standards.md`.
 
-**The trial budget.** Count specs (N=5) for now; legs and variants stay open if the
+**The trial budget.** Count specs (N=6 since spec 019, 2026-12-18) for now; legs and variants stay open if the
 specs converge. Spec 004 passes the Deflated Sharpe hurdle up to N=17 on prefix (N=10
 without its single +209-pip trade on 2011-03-18) and N=11 on postfix: **about five
 hypotheses of headroom** on USDJPY 2007-2024, not three. At N=18 (all of 006-018)

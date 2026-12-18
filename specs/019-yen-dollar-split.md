@@ -1,6 +1,6 @@
 # Spec 019: yen-leg / dollar-leg split of the Gotobi-morning move
 
-**Author:** bzk (drafted with Claude) · **Date:** 2026-11-27 · **Status:** Stage 1 run 2026-12-18; Stage 2 confirmed (see *Results*). Declared
+**Author:** bzk (drafted with Claude) · **Date:** 2026-11-27 · **Status:** run 2026-12-18: **unresolved (reading 6)**; specs 001/004 unchanged. USDJPY N 5 → 6. Declared
 before any cross-pair data exists on this machine; nothing fetched, nothing run on real
 data. Code and its known-answer harness written and passing on synthetic data.
 
@@ -330,4 +330,36 @@ against the Gotobi-settlement mechanism, so the run is not uninformative. A null
 read as under-powered, not as yen-specificity confirmed or refuted. **USDJPY count N 5 → 6.** At
 N = 6 spec 004 still clears the deflated-Sharpe hurdle on both legs (limits N = 17 / 10 without
 2011-03-18 / 11 postfix).
+
+### 2026-12-18: Stage 2 — **unresolved (reading 6); specs 001 and 004 unchanged**
+
+`python scripts/019_yen_dollar_split.py --step0 --stage2 --confirm-stage2 --fix-dst`; `results/019_*.csv`.
+B vs weekday-matched C, pips, MOF days excluded:
+
+| Test | Leg | Window | Diff | SE | t | MDE | Pred. replication |
+|---|---|---|---|---|---|---|---|
+| **P** (primary) | J (yen) | prefix | +0.09 | 0.93 | +0.10 | 3.11 | 0.05 |
+| S1 | J | postfix | −1.65 | 0.74 | −2.22 | 2.48 | 0.42 |
+| S2 | D (dollar) | prefix | +1.22 | 0.55 | +2.21 | 1.84 | 0.42 |
+| S3 | D | postfix | +0.37 | 0.48 | +0.77 | 1.61 | 0.11 |
+
+No test reaches |t| 2.5. Reading 3 (contradicted) does not apply: P is above 0 and its MDE (3.11) is
+twice spec 004's matched prefix estimate. Reading 6: unresolved.
+
+Reported, not tested (no decision rests on them):
+- **The prefix point estimates are dollar-side, not yen-side:** J ≈ 0, D +1.2 (t 2.21), and per
+  pair the B-day excess is in −EURUSD / −GBPUSD / −AUDUSD (+0.9 / +1.1 / +1.9 bp, t 1.9-2.2) while
+  EURJPY / GBPJPY / AUDJPY are +0.3 / +0.2 / −0.7 bp. That is the direction reading 4 describes, below
+  its bar. It is the shape a Friday/pre-weekend dollar bid would make; yen-funded settlement predicts
+  the opposite split.
+- Sub-periods, prefix: 2005-2014 J −3.07 / D +3.07 (t +3.27); 2015-2021 J +2.85 (t +2.47) / D +0.38;
+  2022+ both small. The two legs swap sign across periods, so no single mechanism fits the whole sample.
+- Postfix: the B-day give-back is in the yen leg (J −1.65, t −2.22; crosses −1.5 to −1.7 bp).
+- C Fridays vs C Mon-Thu, prefix: J +3.00 (t +2.54), r_UJ +2.36 (t +2.27). Non-Gotobi Fridays have
+  their own yen-side Tokyo-morning move.
+- With MOF days included: P +0.26 (t 0.28), S2 +1.21 (t 2.19): same picture.
+
+Read for spec 004: its Gotobi specificity is still not established, and the best estimate of the
+B-day prefix move is now that it is mostly a dollar move in 2007-2014 and a yen move in 2015-2021.
+Neither is significant at the declared bar, so nothing is reclassified.
 
