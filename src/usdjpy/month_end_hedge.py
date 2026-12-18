@@ -92,7 +92,7 @@ def equity_signal(closes: dict[str, pd.Series], sched: pd.DataFrame) -> pd.DataF
 
 
 def fx_returns(bars: dict[str, pd.DataFrame], sched: pd.DataFrame, exit_hhmm: str = "16:00",
-               drop_years: dict[str, set] | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+               drop_years: dict[str, set] | None = None, entry_hhmm: str = "15:00") -> tuple[pd.DataFrame, pd.DataFrame]:
     """Raw log return of each currency vs USD in bp, 15:00 -> exit London (positive = currency
     strengthens), and the entry price (for costs). USD = 0. NaN on a missing price or a dropped
     pair-year."""
@@ -108,7 +108,7 @@ def fx_returns(bars: dict[str, pd.DataFrame], sched: pd.DataFrame, exit_hhmm: st
         for day in sched["day"]:
             if day.year in drop_years.get(c, set()):
                 r.append(np.nan); p.append(np.nan); continue
-            t0 = pd.Timestamp(f"{day.date()} 15:00").tz_localize(LONDON).tz_convert("UTC")
+            t0 = pd.Timestamp(f"{day.date()} {entry_hhmm}").tz_localize(LONDON).tz_convert("UTC")
             t1 = pd.Timestamp(f"{day.date()} {exit_hhmm}").tz_localize(LONDON).tz_convert("UTC")
             a, z = price_at(b, t0), price_at(b, t1)
             if a is None or z is None:
@@ -132,12 +132,12 @@ def coverage(bars: pd.DataFrame, days) -> pd.Series:
 
 # ---------------------------------------------------------------------------------- panel
 
-def panel(E: pd.DataFrame, R: pd.DataFrame) -> pd.DataFrame:
+def panel(E: pd.DataFrame, R: pd.DataFrame, min_ccys: int = MIN_CCYS) -> pd.DataFrame:
     """Long panel of demeaned E and R over currencies with both, keeping cross-sections with at
     least MIN_CCYS currencies including USD. Columns month, k, ccy, E, R, E_raw, R_raw."""
-    E, R = E[CCYS], R.reindex(index=E.index)[CCYS]
+    E, R = E.reindex(columns=CCYS), R.reindex(index=E.index, columns=CCYS)
     ok = E.notna() & R.notna()
-    keep = (ok.sum(axis=1) >= MIN_CCYS) & ok["USD"]
+    keep = (ok.sum(axis=1) >= min_ccys) & ok["USD"]
     Ek, Rk, okk = E[keep].where(ok[keep]), R[keep].where(ok[keep]), ok[keep]
     Ed = Ek.sub(Ek.mean(axis=1), axis=0)
     Rd = Rk.sub(Rk.mean(axis=1), axis=0)
@@ -190,39 +190,61 @@ def placebo_diff(df: pd.DataFrame) -> dict:
 
 # ---------------------------------------------------------------------------------- rules
 
-def weights(e: pd.Series, rule: str) -> pd.Series:
-    """Signed leg units (USD 100k each) on demeaned E for one cross-section."""
+def weights(e: pd.Series, rule: str, legs: int = 3) -> pd.Series:
+    """Signed leg units (USD 100k each) on demeaned E for one cross-section. A/B: long the `legs`
+    lowest E, short the `legs` highest. C: linear, gross 2 * legs units."""
     if rule in ("A", "B"):
         o = e.sort_values(kind="mergesort")
         w = pd.Series(0.0, index=e.index)
-        w[o.index[:3]] = 1.0
-        w[o.index[-3:]] = -1.0
+        w[o.index[:legs]] = 1.0
+        w[o.index[-legs:]] = -1.0
         return w
     if rule == "C":
         w = -(e - e.mean())
         s = w.abs().sum()
-        return w * (6.0 / s) if s > 0 else w * 0
+        return w * (2.0 * legs / s) if s > 0 else w * 0
     raise ValueError(rule)
 
 
 def rule_returns(pan: pd.DataFrame, prices: pd.DataFrame | None, rule: str,
-                 costs: dict[str, GapCosts] | None) -> pd.DataFrame:
+                 costs: dict[str, GapCosts] | None, legs: int = 3) -> pd.DataFrame:
     """Monthly rule return (bp per USD 100k leg unit) on the trade day: gross and net of `costs`.
     pan must hold k == 0 rows with R_raw from the rule's exit time."""
     rows = []
     for m, g in pan[pan["k"] == 0].groupby("month"):
         g = g.set_index("ccy")
-        w = weights(g["E"], rule)
-        gross = float((w * g["R_raw"]).sum() / 6.0)
+        w = weights(g["E"], rule, legs)
+        units = 2.0 * legs
+        gross = float((w * g["R_raw"]).sum() / units)
         cost = 0.0
         if costs is not None:
             for c, wi in w.items():
                 if c == "USD" or wi == 0:
                     continue
                 cost += abs(wi) * costs[c].round_trip_bp(float(prices.loc[(m, 0), c]))
-            cost /= 6.0
+            cost /= units
         rows.append({"month": m, "gross": gross, "net": gross - cost, "cost": cost})
     return pd.DataFrame(rows).set_index("month")
+
+
+def signal_spread(pan: pd.DataFrame, legs: int = 2) -> pd.Series:
+    """S per trade-day month: mean E of the top `legs` minus mean E of the bottom `legs`."""
+    out = {}
+    for m, g in pan[pan["k"] == 0].groupby("month"):
+        e = g["E"].sort_values()
+        out[m] = float(e.iloc[-legs:].mean() - e.iloc[:legs].mean())
+    return pd.Series(out).sort_index()
+
+
+def signal_gate(S: pd.Series, window: int = 36, min_hist: int = 12) -> pd.Series:
+    """Spec 034 rule B: trade month m if S_m >= the median S of the previous `window` panel months
+    (past only; fewer than `window` -> all previous; fewer than `min_hist` -> no trade)."""
+    S = S.sort_index()
+    out = []
+    for i in range(len(S)):
+        hist = S.iloc[max(0, i - window):i]
+        out.append(bool(len(hist) >= min_hist and S.iloc[i] >= hist.median()))
+    return pd.Series(out, index=S.index)
 
 
 def series_stats(x: pd.Series, n_trials: int) -> dict:
@@ -243,22 +265,23 @@ def series_stats(x: pd.Series, n_trials: int) -> dict:
 
 def synthetic(n_months: int = 193, b: float = 0.0, seed: int = 0, e_sd: float = 0.03,
               r_sd: float = 15.0, usd_sd: float = 10.0, missing: float = 0.03,
-              t_df: float | None = None, month_vol_sd: float = 0.0):
+              t_df: float | None = None, month_vol_sd: float = 0.0, ccys: list[str] | None = None):
     """Synthetic (E, R) at day types 0..5. R in bp = b*1e4*E_dm on day 0 only + currency noise +
     a common USD factor; E in log units. Returns E, R, prices (all 1.0) as fx_returns would."""
+    ccys = list(ccys or CCYS)
     rng = np.random.default_rng(seed)
     months = pd.date_range("2008-01-01", periods=n_months, freq="MS")
     idx = pd.MultiIndex.from_product([months, range(N_PLACEBO + 1)], names=["month", "k"])
-    E = pd.DataFrame(rng.normal(0.0, e_sd, (len(idx), len(CCYS))) + rng.normal(0, e_sd, (len(idx), 1)),
-                     index=idx, columns=CCYS)
+    E = pd.DataFrame(rng.normal(0.0, e_sd, (len(idx), len(ccys))) + rng.normal(0, e_sd, (len(idx), 1)),
+                     index=idx, columns=ccys)
     usd = rng.normal(0.0, usd_sd, (len(idx), 1))
     if t_df:  # fat tails, unit variance
-        z = rng.standard_t(t_df, (len(idx), len(CCYS))) / np.sqrt(t_df / (t_df - 2))
+        z = rng.standard_t(t_df, (len(idx), len(ccys))) / np.sqrt(t_df / (t_df - 2))
     else:
-        z = rng.normal(0.0, 1.0, (len(idx), len(CCYS)))
+        z = rng.normal(0.0, 1.0, (len(idx), len(ccys)))
     # month-level volatility regimes (shared by all currencies and day types of a month)
     mv = np.exp(rng.normal(0.0, month_vol_sd, n_months)).repeat(N_PLACEBO + 1)[:, None]
-    R = pd.DataFrame(r_sd * z * mv + usd * mv, index=idx, columns=CCYS)
+    R = pd.DataFrame(r_sd * z * mv + usd * mv, index=idx, columns=ccys)
     k0 = (idx.get_level_values("k") == 0)
     Edm = E.sub(E.mean(axis=1), axis=0)
     R.loc[k0] = R.loc[k0] + b * 1e4 * Edm.loc[k0]
@@ -266,5 +289,5 @@ def synthetic(n_months: int = 193, b: float = 0.0, seed: int = 0, e_sd: float = 
     R = R.sub(R["USD"], axis=0)
     R = R.where(rng.random(R.shape) > missing)
     R["USD"] = 0.0
-    P = pd.DataFrame(1.0, index=idx, columns=list(PAIRS))
+    P = pd.DataFrame(1.0, index=idx, columns=[c for c in ccys if c != "USD"])
     return E, R, P
