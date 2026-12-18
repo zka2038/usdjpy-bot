@@ -41,14 +41,20 @@ times the cost.
 ## Rules (exact, no discretion)
 - **Currencies (9):** USD, EUR, GBP, CAD, AUD, NZD, CHF, NOK, SEK, traded through eight USD pairs:
   EURUSD, GBPUSD, AUDUSD, NZDUSD, USDCAD, USDCHF, USDNOK, USDSEK. No JPY.
-- **Days:** last UK business day of each month, **2008-01 to 2024-12** (204 months; holdout excluded).
-  The panel starts in 2008 because HistData has no 2007 for USDNOK/USDSEK (data-thread scouting,
-  2026-12-18, before any data was fetched).
+- **Days:** last UK business day of each month, **2008-12 to 2024-12** (193 months; holdout
+  excluded). *Amended 2026-12-18, before any FX return was read:* HistData USDNOK/USDSEK start on
+  2008-08-31 and Sweden's ^OMX on 2008-11-20. December 2008 is the first month in which every input
+  exists, including the previous month-end close.
 - **Signal E_i:** log total return of country i's broad equity index in local currency, from the last
   close of the previous month to the close of the second-to-last UK business day, **minus the mean
   over the nine countries**. Every input is a close published before 15:00 London on the trading day,
-  so there is no look-ahead. The data source and index per country are named in an amendment before
-  any FX price is read (*Data needed*).
+  so there is no look-ahead. **Index set (fixed 2026-12-18, before any FX
+  return was read; yfinance, data thread's `equity_indices/`):** US ^GSPC, Euro area ^STOXX50E, UK
+  ^FTSE, Canada ^GSPTSE, Australia ^AXJO, NZ ^NZ50, Switzerland ^SSMI, Norway OBX.OL, Sweden ^OMX. The
+  alternatives (^GDAXI, OSEBX.OL, ^OMXSPI) are not used. Each "close on date d" is the index's last
+  close on or before d. If that close is more than 5 business days old (most likely for ^NZ50,
+  which has more holes), that country drops out of that month, and the mean is taken over the
+  rest.
 - **Currency return R_i:** currency i against USD from 15:00 to 16:00 London (`quote_at`, bid,
   London clock with UK DST), positive = currency i strengthens, also demeaned over the nine (USD's
   own return is 0 before demeaning).
@@ -67,15 +73,16 @@ times the cost.
   set before data. No night is held, so there is no financing.
 
 ## Data needed
-- **HistData M1 bid for USDNOK and USDSEK, 2008-2024** (HistData starts in 2008; new fetch, Haru's
-  go-ahead). The other six pairs are on the SSD. Before any return is read, apply `fix_dst=True` (trap 8)
+- **HistData M1 bid for USDNOK and USDSEK, 2008-08-31 to 2024** (fetched 2026-12-18 by the data
+  thread; notes in `/mnt/project-files/data/spec032-data-notes.md`; trap 8 duplicates present from
+  2019). The other six pairs are on the SSD. Confirm that the NOK/SEK export shares the clock of the
+  repo's other HistData files. Before any return is read, apply `fix_dst=True` (trap 8)
   and check minute coverage per year at 15:00-16:00 London. A pair-year with less than 90% of those
   minutes on its month-end days is dropped for that year, and the drop is declared.
 - **Daily equity index closes for nine countries, 2007-12 to 2024-12** (the data thread). The paper
-  used Datastream Total Market indices, which are paid. Free candidates, to be checked for history
-  length and gaps: S&P 500, Euro Stoxx 50 or DAX, FTSE 100, S&P/TSX, S&P/ASX 200, NZX 50, SMI, OBX or
-  OSEBX, OMXS30. Price indices are acceptable: dividends add about 0.2% a month, which is common to all
-  and mostly cancels in the demeaning. The choice is declared before any FX price is read.
+  used Datastream Total Market indices, which are paid. **Fetched 2026-12-18; set fixed under *Rules*.**
+  These are price indices. Dividends add about 0.2% a month, which is common to all and mostly
+  cancels in the demeaning.
 
 ## Sample (trial accounting)
 One spec on each of the eight pairs: EURUSD, GBPUSD, AUDUSD go 3 → 4; NZDUSD, USDCAD, USDCHF 3 → 4;
@@ -84,19 +91,19 @@ signed return, so whether it counted is the backtesting thread's call. If it did
 to 5.)
 
 ## Power (planning; recompute from the sample's own SE before reading the slope)
-At the paper's R² of 0.03, a panel of 204 months × 9 currencies, discounted to about 8 effective
+At the paper's R² of 0.03, a panel of 193 months × 9 currencies, discounted to about 8 effective
 observations a month for the cross-sectional correlation, gives an expected t of about
-√(1,632 × 0.03) ≈ 7. At half the paper's slope, about 3.6. The 2013-2024 post-paper slice (144
-months) gives about 5.8 at full size and 2.9 at half. **A null here is informative**, unlike 030's.
+√(1,544 × 0.03) ≈ 6.8. At half the paper's slope, about 3.4. The 2013-2024 post-paper slice (144
+months) gives about 5.9 at full size and 2.9 at half. **A null here is informative**, unlike 030's.
 Trading rule A, as a planning figure only: a top-minus-bottom spread in E of about 7% predicts about
 10 bp per long-short pair of legs, about 5 bp per leg, against a Base round trip of about 1.5 bp per
 leg.
 
 ## Kill criteria (decided BEFORE testing)
 The spec passes only if all of these hold:
-1. Panel slope b < 0, with clustered t ≤ −2, over 2008-2024.
+1. Panel slope b < 0, with clustered t ≤ −2, over 2008-12 to 2024-12.
 2. b is more negative than the mean placebo-day slope (difference t ≥ 2).
-3. b < 0 in both 2008-2015 and 2016-2024, **and** b < 0 with t ≤ −2 on 2013-2024 (post-paper).
+3. b < 0 in both 2008-12 to 2015 and 2016-2024, **and** b < 0 with t ≤ −2 on 2013-2024 (post-paper).
 4. Rule A (or B or C) mean net > 0 under Base **and** under `PESSIMISTIC`, with t ≥ 2 on the monthly
    portfolio returns.
 5. `stats.deflated_sharpe` ≥ 0.95 on the monthly portfolio returns at N = 4 (or 5; see *Sample*).
@@ -112,22 +119,40 @@ USDJPY run spends spec 004's sample (Haru's decision).
 None tuned. The window and signal dates are the paper's. Three legs a side and the 15:57 exit are
 fixed here. Three variants (A, B, C).
 
-## Amendment 1 (bt2 thread, 2026-12-18, before any FX price was read)
+## Amendment 1 (bt2 thread, 2026-12-18, before any FX return was read)
 
-Written after fetching the data and checking clocks and minute coverage, which read **bar timestamps
-only**. No FX price, return or signal-return pairing has been looked at.
+The text above is the ideas thread's final pre-registration (branch `claude/project-thread-qaavfi`
+at 195089e), and it is **authoritative where it overlaps this amendment**: panel 2008-12 to 2024-12,
+the index set, and the 5-business-day staleness rule. An earlier version of this amendment (bt2/032
+ecb2e07) used an unbalanced panel from 2008-01 and a 5-calendar-day staleness rule; both are
+withdrawn in favour of the text above. Everything below fills in what the text above leaves open.
+
+Written after the clock and coverage checks. Those read bar timestamps, and for the clock
+cross-check one-minute returns over all hours, with no signal attached (data alignment, as the
+process rule allows). No 15:00-16:00 month-end return and no signal-return pairing has been
+looked at.
 
 **FX data.** HistData M1 bid for USDNOK and USDSEK fetched with `fetch_official.py --no-official
 --histdata-pairs usdnok,usdsek`: 5,929,056 / 5,953,435 bars. Both **start 2008-08-31 21:00 UTC**,
 not 2008-01 (HistData's 2008 file starts in September; 2007 does not exist). Other six pairs as in
-`docs/DATA.md`.
+`docs/DATA.md`. The data thread built a second copy from HistData's Generic ASCII export
+(`histdata_bid_<pair>_2008_2024.parquet`, raw naive clock). Localised to New York and converted to
+UTC it matches the copy built here **stamp for stamp (5,929,056 / 5,953,435 of 5,929,056 /
+5,953,435) with equal closes**. That copy also carries the trap-8 duplicates at the 2019-24 EU
+fall-back Sundays, so both exports share a clock. The run reads the copy built here, which follows
+the repo's convention for the other six pairs.
+
+**Shared clock with the other HistData files.** After `fix_dst=True`, the correlation of one-minute
+log returns with EURUSD (same pipeline) peaks at lag 0 in every period: USDNOK −0.74 / −0.61 /
+−0.53 and USDSEK −0.75 / −0.70 / −0.62 (2009-12 / 2015-18 / 2019-24). At ±1 min it is ≤ 0.03 and
+at ±60 min ≤ 0.004.
 
 **Trap 8 / `fix_dst`.** `weekend_gap.clock_verdict` on the raw stamps: 17 / 18 of the 21 2019+
 US/EU-mismatch-window Sunday reopens at 20:00 UTC (USDNOK / USDSEK); after
 `datasets.fix_histdata_dst` 0 at 20:00 and 17 / 18 at 21:00. Outside the windows 95.0% / 95.5% of
 reopens land on the expected hour. **Decision: `fix_dst=True` for all eight pairs.**
 
-**Equity source (one index per country).** Yahoo Finance daily closes via yfinance 1.9.0
+**Equity source.** As fixed above. Yahoo Finance daily closes via yfinance 1.9.0
 (`auto_adjust=False`, price index, the `close` column), fetched by the data thread on 2026-12-18 into
 `equity_indices/` on the SSD with a `manifest.json`; read-only here. SHA-256 of each file used is
 recorded so a later change is detectable:
@@ -145,9 +170,10 @@ recorded so a later change is detectable:
 | SEK | OMXS30 (OMXSPI starts 2013) | `^OMX.csv` | **2008-11-20** | 902e47bccf28 |
 
 No gap over 5 business days in any file (manifest). Each close is taken as the last close **on or
-before** the calendar date. **Staleness rule:** a country-day is dropped if either endpoint close is
-more than 5 calendar days older than its target date. On the 204 signal-end dates this drops NZD
-once (2012-11-29) and SEK for every month before 2008-12 (no OMXS30 yet).
+before** the calendar date. Staleness as fixed above: more than 5 business days (Mon-Fri,
+`numpy.busday_count`) between the close used and its target date drops the country for that
+cross-section. This applies to both ends of the signal (the previous month-end close and the
+signal-end close). Drops are counted in *Results*.
 
 **Days.** UK calendar = `holidays.country_holidays("UK")` (as `calendars.last_business_days`).
 Trade day = last UK business day; signal end = the UK business day before it; signal start = last
@@ -166,8 +192,9 @@ all pair-years ≥ 0.96 except **2008 USDNOK 0.33, USDSEK 0.33** (data start in 
 0.917 for every pair** (2020-11-30 has no bar in the window in any file; kept, ≥ 0.90; that day drops out on missing prices), and **2023: EURUSD 0.67,
 AUDUSD 0.75, NZDUSD 0.83, USDCAD 0.83, USDCHF 0.75, USDNOK 0.67, USDSEK 0.83** (the known
 Feb-Jul 2023 HistData gap; GBPUSD 0.917 kept). Those nine pair-years are dropped for every day type
-(trade and placebo). Declared consequence: 2023 has only USD and GBP, so it leaves the panel (rule
-below), and NOK/SEK enter from 2009.
+(trade and placebo). Declared consequences: 2023 has only USD and GBP, so it leaves the panel (rule
+below); in December 2008, the panel's first month, NOK and SEK are absent, so they enter from
+2009-01.
 
 **Panel rule.** A (month, day) cross-section enters the regression and the rules only if at least
 **6 of the 9 currencies, including USD,** have both E and R. E and R are demeaned over the
@@ -202,7 +229,7 @@ in bp.
 - Tradeability: annual Sharpe = monthly SR × √12 under PESSIMISTIC.
 
 **Harness gate.** The runner refuses real data until a synthetic test passes. A planted
-b = −0.0142 (the paper's slope) on a 204 × 9 panel with a common USD factor must be recovered with
+b = −0.0142 (the paper's slope) on a 193 × 9 panel with a common USD factor must be recovered with
 t ≤ −2. The null t ≤ −2 rate over many panels must sit within binomial error of nominal (≈ 2.3%).
 
 ## Results
