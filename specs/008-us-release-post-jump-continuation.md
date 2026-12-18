@@ -155,4 +155,20 @@ A 100% / B 100%. Step 0 catches a one-hour clock shift; the r5 threshold uses on
 releases (tested).
 
 ## Results
-_Pending._
+
+### 2026-12-18: Step 0 failed as declared — run stopped before any return was computed
+
+`python scripts/008_release_continuation.py` stopped at Step 0 on EURUSD (`results/008_run.log`,
+`results/008_usd_pairs_results.json`, step 0 only): the bar labelled 08:30 ET was the largest
+|close - open| bar of 08:20-08:44 ET on **52.2%** of 429 release days (bar: >= 70%), and 08:31 took
+**11.2%** (bar: <= 10%); then 08:33 6.8%, 08:32 5.6%, 08:35 3.7%. No r5, signal or trade return was
+computed; GBPUSD was not reached.
+
+Diagnostic on the clock only (largest bar in a wider 07:20-09:44 ET window, no returns): it lands in
+08:30-08:34 on 66.8% (EURUSD) / 60.6% (GBPUSD) of release days, and in 07:3x or 09:3x (where a
+one-hour clock fault would put it) on only 2.6% / 4.4%, with no year above 12%. So there is **no sign
+of an hour offset**; the declared bar was too strict for real minute bars, where the release move
+often peaks one to three minutes after 08:30 and other news competes for the largest bar. A decision
+on a revised Step 0 (for example the hour-offset test above) is needed before the run; any revision
+must be committed before r5 or any return is looked at.
+
