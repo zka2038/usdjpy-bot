@@ -36,7 +36,7 @@ hypothesis do not start their own spec count.
 | 022 | [Weekend-gap continuation (Asian session)](022-weekend-gap-continuation.md) | Claude 2026-12-17 (from 006's exit A, observation only) | Mon intraday | N (unseen sample) | **rejected 2026-12-17** (pooled −1.3 bp, t −0.61; 006's exit-A pattern did not replicate) |
 | 030 | [FOMC-day dollar short](030-fomc-day-dollar-short.md) | ideas thread 2026-12-17 (Mueller-Tahbaz-Salehi-Vedolin JF 2017) | T−1 16:00 ET to statement | Y (six USD pairs HistData) | **dropped 2026-12-18** before testing (Step 0 timing check failed at the 70% bar; not counted as a trial) |
 | 031 | [Tokyo-fix dollar on AUDUSD/NZDUSD](031-tokyo-fix-dollar-non-yen.md) | ideas thread 2026-12-17 | 1 h around 09:55 JST | Y | **skipped 2026-12-18 before data** (Haru; same mechanism as 020, which found ~0 gross) |
-| 032 | [Month-end hedge rebalance, cross-section](032-month-end-hedge-rebalance-cross-section.md) | ideas thread 2026-12-18 | 1 h, monthly | N (USDNOK/USDSEK, index closes) | idea; assigned to bt2 |
+| 032 | [Month-end hedge rebalance, cross-section](032-month-end-hedge-rebalance-cross-section.md) | ideas thread 2026-12-18 | 1 h, monthly | Y (USDNOK/USDSEK, index closes fetched 2026-12-18) | **real, not tradeable at retail cost 2026-12-18** (bt2): panel slope t −3.70, post-paper −3.78, vs placebo −3.39; best rule A +3.02 bp gross, +1.10 Base (t 1.57), −2.02 PESSIMISTIC, DSR 0.65 |
 | 033 | [BoJ-day yen premium](033-boj-day-yen-premium.md) | ideas thread 2026-12-18 (Mueller-Tahbaz-Salehi-Vedolin JF 2017) | NY close to NY close | Y | **rejected 2026-12-18** (A: BoJ − control −3.1 bp, t −0.44; paper's +17 bp excluded at 3 SE); USDJPY N → 7; supersedes 018 N3 |
 
 "Partial/N" items and how to fill them are listed in each spec's *Data needed* section.
@@ -271,3 +271,4 @@ pass by chance, and Bonferroni (0.05/35) implies t ≈ 3.2. The compromise used 
 | 2026-12-18 | 019 | P (yen leg, prefix), S1-S3 | USDJPY 2007-2024 via 3 crosses + 3 USD pairs (USDJPY N 5 → 6) | 966-998 B days | P +0.09 pips; S2 (dollar, prefix) +1.22 | +0.10 / −2.22 / +2.21 / +0.77 | unresolved (reading 6) |
 | 2026-12-18 | 008 | pooled NFP+CPI, exit B | EURUSD / GBPUSD HistData | ~50 signal trades a pair | — | no t near 3 | reject (uninformative: MDE 14-30 bp) |
 | 2026-12-18 | 033 | A basket (primary), B USDJPY, C pre-statement | USDJPY 2007-2024 + 3 crosses (USDJPY N 6 → 7) | 196 / 141 / 196 | −5.64 / −11.04 / −4.49 bp | −0.82 / −1.38 / −1.90 | reject |
+| 2026-12-18 | 032 | panel slope; rules A/B | 8 USD pairs + NOK/SEK, 2008-12..2024-12 (EUR/GBP 4 → 5; AUD/NZD/CAD/CHF 3 → 4; NOK/SEK 0 → 1) | 180 month-ends | A +1.10 bp Base, −2.02 PESS | slope −3.70; A +1.57 | real, not tradeable (1-3 pass, 4-5 fail) |

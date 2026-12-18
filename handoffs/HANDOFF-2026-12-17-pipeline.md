@@ -51,11 +51,18 @@ Same day, bt2: spec 008 (US release continuation) **rejected** on EURUSD/GBPUSD,
 before any return was computed: the opposite choice from spec 030, which Haru dropped in the same spot.
 Then spec 033 (BoJ-day yen premium, Mueller et al. 2017): **rejected**, all three variants; BoJ minus
 weekday-matched control −3.1 bp (t −0.44), so the paper's +17 bp is excluded at ~3 SE for 2007-2024.
+bt2: spec 032 (month-end equity-hedge rebalancing, 8 USD pairs + NOK/SEK) — **the first effect outside
+spec 004 that is statistically real**: panel slope t −3.70, both halves, post-paper t −3.78, beats
+placebo (t −3.39). **Not tradeable at retail cost**: best rule +3.0 bp gross, +1.1 Base (t 1.57),
+−2.0 PESSIMISTIC, DSR 0.65. Its coverage check was rerun once with the runner aligned to Amendment 1's
+full-year 2008 table (disclosed in the spec; verdicts identical). Worth a cost-side look (MJY/futures
+or institutional spreads), not a retail spot trade.
 
 ## 3. Trial ledger
 - USDJPY 2007-2024: **N = 7** (019 and 033, 2026-12-18, Haru's standing OK). Spec 004 still clears its DSR hurdle at 7 (limits 17 / 10 / 11).
-- EURUSD, GBPUSD 2007-2024: **N = 4 each** (006, 007, 010, 008); AUDUSD **N = 3** (006, 007, 010).
-- NZDUSD, USDCAD, USDCHF 2007-2024: **N = 3 each** (020, 021, 022).
+- EURUSD, GBPUSD 2007-2024: **N = 5 each** (006, 007, 010, 008, 032); AUDUSD **N = 4** (006, 007, 010, 032).
+- NZDUSD, USDCAD, USDCHF 2007-2024: **N = 4 each** (020, 021, 022, 032).
+- USDNOK, USDSEK 2008-2024: **N = 1 each** (032).
 
 ## 4. New ideas (specs, status idea, not run)
 020 benchmark-fix V-reversal (Krohn-Mueller-Whelan, JF 2024); 021 local-hours depreciation
