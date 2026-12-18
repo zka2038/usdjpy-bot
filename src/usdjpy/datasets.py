@@ -238,6 +238,11 @@ def interventions() -> pd.DataFrame:
     return df.set_index("date")
 
 
+def us_releases() -> pd.DataFrame:
+    """BLS NFP and CPI release dates 2007-2024 (spec 008), all at 08:30 ET; see docs/DATA.md."""
+    return pd.read_csv(CALENDARS_DIR / "us_releases.csv", parse_dates=["date"])
+
+
 def fomc() -> pd.DataFrame:
     return pd.read_csv(CALENDARS_DIR / "fomc_decisions.csv", parse_dates=["decision_date"]).set_index("decision_date")
 
